@@ -3,6 +3,7 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.paginator import Paginator
 from django.shortcuts import render
 from django.urls import reverse, reverse_lazy
+from django.utils.cache import patch_vary_headers
 from django.views.generic import CreateView, DeleteView, DetailView, UpdateView
 
 from .drive import photo_src
@@ -15,16 +16,24 @@ PAGE_SIZE = 50
 
 def search(request):
     form = SearchForm(request.GET or None)
-    data = form.cleaned_data if form.is_valid() else {}
+    form.is_valid()
+    # Fields that failed validation (a deleted room in an old bookmark) are dropped one by one;
+    # the query and the other filters still apply.
+    data = getattr(form, "cleaned_data", {})
     items = search_items(data.get("q", ""), data.get("room"), data.get("floor"))
     page = Paginator(items, PAGE_SIZE).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
     context = {"form": form, "page": page, "query": query.urlencode()}
-    # HTMX live search asks only for the results block.
-    is_htmx = request.headers.get("HX-Request")
-    template = "inventory/_results.html" if is_htmx else "inventory/search.html"
-    return render(request, template, context)
+    # Live search asks only for the results block. A history restore (Back past htmx's cache) also
+    # sends HX-Request but swaps the whole body, so it must get the full page.
+    partial = request.headers.get("HX-Request") and not request.headers.get(
+        "HX-History-Restore-Request"
+    )
+    template = "inventory/_results.html" if partial else "inventory/search.html"
+    response = render(request, template, context)
+    patch_vary_headers(response, ["HX-Request", "HX-History-Restore-Request"])
+    return response
 
 
 class ItemDetailView(DetailView):

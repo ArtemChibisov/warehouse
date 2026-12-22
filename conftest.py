@@ -37,3 +37,10 @@ def guest_client(client, guest):
 def admin_client(client, admin_user):
     client.force_login(admin_user)
     return client
+
+
+@pytest.fixture
+def admin_client_su(client, make_user):
+    """Client logged in as a superuser, for Django admin pages."""
+    client.force_login(make_user("root", is_superuser=True, is_staff=True))
+    return client

@@ -126,6 +126,11 @@ def parse_workbook(workbook) -> ImportResult:
                     result.skipped.append((tab, row_no, f"no inventory code: {description!r}"))
                 continue
             code = normalize_code(raw_code)
+            if not code:
+                result.skipped.append(
+                    (tab, row_no, f"code is empty after normalisation: {raw_code!r}")
+                )
+                continue
             if code in seen:
                 first = seen[code]
                 result.skipped.append(
@@ -149,20 +154,24 @@ def parse_workbook(workbook) -> ImportResult:
 
 @transaction.atomic
 def apply_import(result: ImportResult, dry_run: bool = False) -> ImportResult:
-    """Write rooms and items; re-running updates existing rows by name / inventory code."""
+    """Write rooms and items; re-running updates existing rows by name / inventory code.
+
+    A value the workbook does not know (a room with no items, so no floor; an item under an
+    unrecognised header, so no room) is never written over a stored one: an admin may have filled
+    it in by hand since the last run.
+    """
     rooms = {}
     for parsed in result.rooms:
-        rooms[parsed.name], _ = Room.objects.update_or_create(
-            name=parsed.name, defaults={"prefix": parsed.prefix, "floor": parsed.floor}
-        )
+        defaults = {"prefix": parsed.prefix}
+        if parsed.floor is not None:
+            defaults["floor"] = parsed.floor
+        rooms[parsed.name], _ = Room.objects.update_or_create(name=parsed.name, defaults=defaults)
     for parsed in result.items:
-        _, created = Item.objects.update_or_create(
-            inventory_code=parsed.code,
-            defaults={
-                "description": parsed.description,
-                "room": rooms.get(parsed.room_name),
-            },
-        )
+        defaults = {"description": parsed.description}
+        room = rooms.get(parsed.room_name)
+        if room is not None:
+            defaults["room"] = room
+        _, created = Item.objects.update_or_create(inventory_code=parsed.code, defaults=defaults)
         if created:
             result.created += 1
         else:

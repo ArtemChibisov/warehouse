@@ -1,6 +1,5 @@
 from django import forms
 
-from .codes import normalize_code
 from .drive import extract_file_id
 from .models import Item
 
@@ -17,14 +16,6 @@ class ItemForm(forms.ModelForm):
     class Meta:
         model = Item
         fields = ["inventory_code", "item_type", "room", "description", "photo_url"]
-
-    def clean_inventory_code(self):
-        # Normalise before the unique check, otherwise "11А-…" (Cyrillic) would pass the check
-        # and then collide with "11A-…" in the database on save.
-        code = normalize_code(self.cleaned_data["inventory_code"])
-        if not code:
-            raise forms.ValidationError("Укажите инвентарный номер.")
-        return code
 
     def clean_photo_url(self):
         url = self.cleaned_data["photo_url"].strip()

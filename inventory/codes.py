@@ -27,11 +27,16 @@ def normalize_code(raw: str | None) -> str:
     """
     if raw is None:
         return ""
-    code = _MULTISPACE.sub(" ", raw).strip().upper()
-    code = _TRAILING_DOTS.sub("", code).rstrip()
-    code = _SPACES_AROUND_DASH.sub("-", code)
-    if _has_only_lookalike_cyrillic(code):
-        code = code.translate(_LOOKALIKES)
+    # Each step can expose work for another (dropping "..." can leave a trailing " ..." or "- "),
+    # so repeat until the code stops changing: the result must be a fixed point.
+    code, previous = raw, None
+    while code != previous:
+        previous = code
+        code = _MULTISPACE.sub(" ", code).strip().upper()
+        code = _TRAILING_DOTS.sub("", code).rstrip()
+        code = _SPACES_AROUND_DASH.sub("-", code)
+        if _has_only_lookalike_cyrillic(code):
+            code = code.translate(_LOOKALIKES)
     return code
 
 

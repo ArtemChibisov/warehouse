@@ -1,5 +1,7 @@
 # Production stack: one Linux user, one checkout, variables in .env.production next to this file.
 # The proxy listens on WAREHOUSE_PORT on the host; the hoster forwards an external port to it.
+# Run with `--env-file .env.production` so WAREHOUSE_PORT is interpolated (env_file below only
+# reaches the containers).
 x-app: &app
   build: .
   restart: unless-stopped

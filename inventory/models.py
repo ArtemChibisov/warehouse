@@ -1,14 +1,43 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from .codes import normalize_code
 
 
-class Room(models.Model):
+class NormalizedCodeMixin:
+    """Stores the code field in canonical form on every write path.
+
+    ``clean()`` runs inside ModelForm validation before the unique check, so a look-alike
+    duplicate (``11А`` in Cyrillic vs ``11A``) is a form error in every form, Django admin
+    included, instead of an IntegrityError on save. ``save()`` covers writes that skip
+    validation (import, shell).
+    """
+
+    code_field: str
+
+    def _normalize_code_field(self) -> str:
+        value = normalize_code(getattr(self, self.code_field))
+        setattr(self, self.code_field, value)
+        return value
+
+    def clean(self):
+        super().clean()
+        if not self._normalize_code_field():
+            raise ValidationError({self.code_field: "Код не может быть пустым."})
+
+    def save(self, *args, **kwargs):
+        self._normalize_code_field()
+        super().save(*args, **kwargs)
+
+
+class Room(NormalizedCodeMixin, models.Model):
     """A room or area of the school; its prefix starts the inventory codes of items in it."""
 
     name = models.CharField("название", max_length=100, unique=True)
     prefix = models.CharField("префикс", max_length=30, unique=True)
     floor = models.PositiveSmallIntegerField("этаж", null=True, blank=True)
+
+    code_field = "prefix"
 
     class Meta:
         ordering = ["floor", "name"]
@@ -18,16 +47,14 @@ class Room(models.Model):
     def __str__(self) -> str:
         return f"{self.name} ({self.prefix})"
 
-    def save(self, *args, **kwargs):
-        self.prefix = normalize_code(self.prefix)
-        super().save(*args, **kwargs)
 
-
-class ItemType(models.Model):
+class ItemType(NormalizedCodeMixin, models.Model):
     """A kind of item, identified by the code without a room prefix (e.g. CH-YLW)."""
 
     code = models.CharField("код", max_length=50, unique=True)
     name = models.CharField("название", max_length=200)
+
+    code_field = "code"
 
     class Meta:
         ordering = ["code"]
@@ -37,12 +64,8 @@ class ItemType(models.Model):
     def __str__(self) -> str:
         return f"{self.code} — {self.name}"
 
-    def save(self, *args, **kwargs):
-        self.code = normalize_code(self.code)
-        super().save(*args, **kwargs)
 
-
-class Item(models.Model):
+class Item(NormalizedCodeMixin, models.Model):
     """One physical item with its own inventory number."""
 
     inventory_code = models.CharField("инвентарный номер", max_length=80, unique=True)
@@ -67,6 +90,8 @@ class Item(models.Model):
     created_at = models.DateTimeField("создан", auto_now_add=True)
     updated_at = models.DateTimeField("изменён", auto_now=True)
 
+    code_field = "inventory_code"
+
     class Meta:
         ordering = ["inventory_code"]
         verbose_name = "предмет"
@@ -74,7 +99,3 @@ class Item(models.Model):
 
     def __str__(self) -> str:
         return self.inventory_code
-
-    def save(self, *args, **kwargs):
-        self.inventory_code = normalize_code(self.inventory_code)
-        super().save(*args, **kwargs)

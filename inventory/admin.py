@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db import models
 
 from .models import Item, ItemType, Room
 
@@ -23,3 +24,4 @@ class ItemAdmin(admin.ModelAdmin):
     list_select_related = ["item_type", "room"]
     search_fields = ["inventory_code", "description", "item_type__code", "room__prefix"]
     autocomplete_fields = ["item_type", "room"]
+    formfield_overrides = {models.URLField: {"assume_scheme": "https"}}

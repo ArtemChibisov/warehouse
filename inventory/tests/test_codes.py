@@ -38,6 +38,22 @@ def test_normalize_is_idempotent(code):
     assert normalize_code(normalize_code(code)) == code
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("X-1... ...", "X-1"),  # dropping one "..." exposes another
+        ("X-1 … ...", "X-1"),
+        ("X-1 -...", "X-1-"),
+        ("...", ""),
+        (" … ", ""),
+    ],
+)
+def test_normalize_reaches_a_fixed_point(raw, expected):
+    once = normalize_code(raw)
+    assert once == expected
+    assert normalize_code(once) == once
+
+
 PREFIXES = ["TCH-NB", "HALL2-NB", "HALL3-NB", "8A", "P"]
 
 
@@ -71,3 +87,45 @@ def test_models_store_normalised_codes():
     assert room.prefix == "LAB-NB"
     assert item_type.code == "BC-GR"
     assert item.inventory_code == "11A-NB-FL2-DK-GR-12"
+
+
+ADMIN_ADD_CASES = [
+    (
+        "inventory_item",
+        {"inventory_code": "x-1"},
+        lambda: Item.objects.create(inventory_code="X-1"),
+        "inventory_code",
+    ),
+    (
+        "inventory_room",
+        {"name": "Другая", "prefix": "tch-nb"},
+        lambda: Room.objects.create(name="Учительская", prefix="TCH-NB"),
+        "prefix",
+    ),
+    (
+        "inventory_itemtype",
+        {"code": "сн-уlw", "name": "x"},
+        lambda: ItemType.objects.create(code="CH-YLW", name="y"),
+        "code",
+    ),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("model", "data", "existing", "field"), ADMIN_ADD_CASES)
+def test_django_admin_reports_lookalike_duplicate_as_form_error(
+    admin_client_su, model, data, existing, field
+):
+    # Django admin builds its own ModelForms; model clean() normalises before the unique check.
+    existing()
+    response = admin_client_su.post(f"/admin/inventory/{model.split('_', 1)[1]}/add/", data)
+    assert response.status_code == 200
+    assert field in response.context["adminform"].form.errors
+
+
+@pytest.mark.django_db
+def test_django_admin_rejects_code_that_normalises_to_empty(admin_client_su):
+    response = admin_client_su.post("/admin/inventory/item/add/", {"inventory_code": "..."})
+    assert response.status_code == 200
+    assert "inventory_code" in response.context["adminform"].form.errors
+    assert not Item.objects.exists()

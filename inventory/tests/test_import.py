@@ -184,3 +184,43 @@ def test_command_dry_run_and_errors(tmp_path):
     openpyxl.Workbook().save(empty)
     with pytest.raises(CommandError, match="not found"):
         call_command("import_2026", str(empty), "--report", str(tmp_path / "r2.txt"))
+
+
+@pytest.mark.django_db
+def test_rerun_keeps_values_the_workbook_does_not_know():
+    apply_import(parse_workbook(build_workbook()))
+    yard = Room.objects.get(name="Двор")  # no items on any floor tab: floor unknown
+    yard.floor = 1
+    yard.save()
+    orphan = Item.objects.get(inventory_code="XX-1")  # under an unknown header: room unknown
+    orphan.room = yard
+    orphan.save()
+
+    apply_import(parse_workbook(build_workbook()))
+
+    yard.refresh_from_db()
+    orphan.refresh_from_db()
+    assert yard.floor == 1
+    assert orphan.room == yard
+    # Known values are still refreshed from the workbook.
+    assert Room.objects.get(name="Учительская").floor == 1
+
+
+def test_code_of_only_dots_is_skipped():
+    wb = build_workbook()
+    wb["Этаж 1 NB"].append((None, "...", "Пустой код", 1))
+    wb["Этаж 1 NB"].append((None, " … ", "Ещё пустой", 1))
+    result = parse_workbook(wb)
+    assert "" not in {i.code for i in result.items}
+    reasons = [reason for _, _, reason in result.skipped]
+    assert sum("code is empty after normalisation" in r for r in reasons) == 2
+
+
+@pytest.mark.django_db
+def test_rerun_with_stacked_trailing_dots_is_idempotent():
+    wb = build_workbook()
+    wb["Этаж 1 NB"].append((None, "TCH-NB-X-1... ...", "Точки", 1))
+    apply_import(parse_workbook(wb))
+    again = apply_import(parse_workbook(wb))
+    assert again.created == 0
+    assert Item.objects.filter(inventory_code="TCH-NB-X-1").count() == 1

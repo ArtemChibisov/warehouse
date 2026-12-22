@@ -1,6 +1,7 @@
 # Warehouse
 
-Inventory search for a school's furniture and equipment, with a Google Sheet copy of the data.
+Inventory search for a school's furniture and equipment. A Google Sheet copy of the data comes in
+stage 2; for now Postgres is the only store.
 Plans and research: `docs/plans/`.
 
 ## Local start

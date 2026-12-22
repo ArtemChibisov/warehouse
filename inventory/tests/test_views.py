@@ -168,3 +168,28 @@ def test_non_drive_photo_is_rejected(admin_client):
     )
     assert response.status_code == 200
     assert "photo_url" in response.context["form"].errors
+
+
+def test_htmx_history_restore_gets_the_full_page(guest_client, data):
+    response = guest_client.get(
+        reverse("inventory:search"),
+        {"q": "CH"},
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_HISTORY_RESTORE_REQUEST="true",
+    )
+    body = response.content.decode()
+    assert "<html" in body and 'id="results"' in body
+
+
+def test_search_response_varies_on_htmx_headers(guest_client, data):
+    vary = search(guest_client, q="CH")["Vary"]
+    assert "HX-Request" in vary and "HX-History-Restore-Request" in vary
+
+
+def test_invalid_filter_is_dropped_but_query_still_applies(guest_client, data):
+    # A bookmark with a room that no longer exists.
+    assert codes(search(guest_client, q="диван", room=999999)) == {"HALL3-NB-SF-WOW-GR-1"}
+    assert codes(search(guest_client, q="стул", floor=9)) == {
+        "TCH-NB-CH-YLW-1",
+        "11A-NB-FL2-CH-YLW-24",
+    }

@@ -1,5 +1,5 @@
 import pytest
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
 from accounts.roles import ADMIN_GROUP, GUEST_GROUP
@@ -11,8 +11,9 @@ NEW_PASSWORD = "Another-pass-456"
 
 
 def test_list_shows_only_guests(admin_client, guest, make_user):
-    make_user("admin2", ADMIN_GROUP)
-    make_user("root", is_superuser=True)
+    # Every hidden user is also in the guest group, so the exclusions themselves are tested.
+    make_user("admin2", ADMIN_GROUP).groups.add(Group.objects.get(name=GUEST_GROUP))
+    make_user("root", GUEST_GROUP, is_superuser=True)
     make_user("staffguest", GUEST_GROUP, is_staff=True)
     response = admin_client.get(reverse("accounts:guest_list"))
     assert [u.username for u in response.context["guests"]] == ["guest1"]
@@ -65,10 +66,12 @@ def test_toggle_requires_post(admin_client, guest):
 
 @pytest.mark.parametrize("target", ["other_admin", "superuser"])
 def test_admin_cannot_touch_admins_or_superusers(admin_client, make_user, target):
+    # A guest promoted later keeps the guest group, so only the exclusions protect them.
     if target == "other_admin":
         user = make_user("admin2", ADMIN_GROUP)
+        user.groups.add(Group.objects.get(name=GUEST_GROUP))
     else:
-        user = make_user("root", is_superuser=True)
+        user = make_user("root", GUEST_GROUP, is_superuser=True)
     pw = admin_client.post(
         reverse("accounts:guest_password", args=[user.pk]),
         {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD},
@@ -94,3 +97,11 @@ def test_guest_gets_403_not_404_for_unknown_id(guest_client):
     # Permission is checked before the lookup, so ids cannot be probed.
     url = reverse("accounts:guest_password", args=[999999])
     assert guest_client.get(url).status_code == 403
+
+
+def test_guest_cannot_toggle_other_guest(guest_client, make_user):
+    other = make_user("guest2", GUEST_GROUP)
+    response = guest_client.post(reverse("accounts:guest_toggle", args=[other.pk]))
+    assert response.status_code == 403
+    other.refresh_from_db()
+    assert other.is_active

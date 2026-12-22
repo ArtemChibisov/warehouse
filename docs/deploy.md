@@ -29,15 +29,33 @@ Addresses, ports and keys are not kept in this repository.
 4. GitHub: secrets `DEPLOY_HOST`, `DEPLOY_PORT` (SSH), `DEPLOY_USER=warehouse`,
    `DEPLOY_PATH=/home/warehouse/warehouse`, `DEPLOY_HEALTHCHECK_URL=http://127.0.0.1:<WAREHOUSE_PORT>/login/`,
    `DEPLOY_SSH_KEY`; variable `DEPLOY_ENABLED=true`.
-5. After the first deploy: `docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser`.
+5. After the first deploy, as `warehouse` in `~/warehouse`:
+   `docker compose --env-file .env.production -f docker-compose.prod.yml exec web python manage.py createsuperuser`.
+
+Every manual `docker compose` call needs `--env-file .env.production`: `${WAREHOUSE_PORT}` in the compose
+file is interpolated from it, while the services' `env_file` only reaches the containers. A shorthand:
+
+```bash
+alias whprod='docker compose --env-file .env.production -f docker-compose.prod.yml'
+```
 
 ## Data import on the server
 
-Copy the xlsx export to the server, run the import inside the web container, delete the file
-(run these as separate commands: `exec` inside a piped script would swallow the lines after it):
+`import_2026` is idempotent but a re-run is not free: item descriptions and rooms, and room prefixes and
+floors, are set again from the workbook, so edits made in the app since the last run are replaced.
+Values the workbook does not know (a floor for a room without items, a room for an item under an
+unknown header) are kept. Check the report before and after.
+
+Copy the export to the server, run the import, keep the report, delete every copy of the export.
+Run the lines one by one: `exec` inside a piped script reads the rest of the script as its input.
 
 ```bash
-docker compose -f docker-compose.prod.yml cp export.xlsx web:/tmp/export.xlsx
-docker compose -f docker-compose.prod.yml exec web python manage.py import_2026 /tmp/export.xlsx --report /tmp/import.txt
-docker compose -f docker-compose.prod.yml exec web rm /tmp/export.xlsx
+cd ~/warehouse
+C="docker compose --env-file .env.production -f docker-compose.prod.yml"
+$C cp ~/export.xlsx web:/tmp/export.xlsx
+$C exec web python manage.py import_2026 /tmp/export.xlsx --dry-run --report /tmp/import.txt
+$C exec web python manage.py import_2026 /tmp/export.xlsx --report /tmp/import.txt
+mkdir -p ~/import-reports && $C cp web:/tmp/import.txt ~/import-reports/import-$(date +%Y%m%d-%H%M).txt
+$C exec web rm -f /tmp/export.xlsx /tmp/import.txt
+rm -f ~/export.xlsx
 ```
