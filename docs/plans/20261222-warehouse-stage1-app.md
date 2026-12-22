@@ -1,0 +1,184 @@
+# Warehouse stage 1: the app without Google
+
+## Overview
+- First of three stages (D-15). Builds the Django app on Postgres: login, roles, guest management, item search,
+  item card with a Drive photo, admin CRUD, and a one-time import of the customer's 2026 data from an xlsx export.
+- Result: the app runs locally with the real 535 items and can be shown to the customer.
+- No Google API calls in this stage. Stage 2 (`20261222-warehouse-stage2-sync.md`) adds the sheet sync;
+  stage 3 (`20261222-warehouse-stage3-deploy.md`) deploys and imports item types.
+- Research, facts and decisions: `docs/plans/research/warehouse-mvp/research.md` (F-n, Q-n, D-n).
+
+## Context (from discovery)
+- New project; the repo holds only `docs/`.
+- Source data: the customer's spreadsheet (id in `GOOGLE_SHEET_ID`, not in the repo), tabs `Префиксы помещений 2026`,
+  `Этаж 1 NB`, `Этаж 2 NB`, `Этаж 3 NB` (F-1 … F-8). For this stage it is read from an xlsx export file kept
+  outside the repo.
+- Data quirks: room given by header rows (F-3), dirty codes (F-6), `Количество` is a sequence number (F-7).
+- Dependencies: Python 3.13, Django 5.2 LTS, PostgreSQL 17, Redis + Celery (wired now, used in stage 2),
+  openpyxl (import), django-environ, pytest-django, ruff, docker compose.
+
+## Development Approach
+- **testing approach**: Regular (code first, then tests in the same task)
+- complete each task fully before moving to the next; small, focused changes
+- **CRITICAL: every task MUST include new/updated tests** for code changes in that task, success and error cases
+- **CRITICAL: all tests must pass before starting next task** - no exceptions
+- **CRITICAL: update this plan file when scope changes during implementation**
+- no customer data in the repo: test fixtures are small synthetic extracts that reproduce the quirks
+
+## Testing Strategy
+- pytest-django against a real Postgres from docker compose (search and import rely on Postgres; no SQLite).
+- Views are covered with the Django test client. No e2e tests in the MVP.
+
+## Progress Tracking
+- mark completed items with `[x]` immediately when done
+- add newly discovered tasks with ➕ prefix; blockers with ⚠️ prefix
+- update the plan if implementation deviates from scope
+
+## Solution Overview
+- Apps: `accounts` (groups, guest management), `inventory` (models, codes, search, CRUD, import).
+- Models (D-1, D-12): `Room` (name, prefix, floor), `ItemType` (code without prefix, name), `Item` (inventory code,
+  type, room, description, photo URL). `ItemType` stays empty until stage 3 imports the customer's types tab;
+  `Item.item_type` is nullable.
+- Every write path stores normalised codes (model `save()`), and search normalises the query the same way, so a
+  Cyrillic `11А` finds `11A`.
+- Roles (D-5, D-16): group `guest` can view; group `warehouse_admin` can edit items and manage guest accounts.
+  Login is required on every page.
+- UI (D-11): Django templates + HTMX for live search. Django admin stays as a superuser tool.
+
+## Technical Details
+
+### Data model (`inventory`)
+- `Room`: `name` (unique), `prefix` (unique, normalised, e.g. `TCH-NB`), `floor` (small int, nullable).
+- `ItemType`: `code` (unique, normalised, e.g. `CH-YLW`), `name`.
+- `Item`: `inventory_code` (unique, normalised), `item_type` (FK, nullable), `room` (FK, nullable), `description`,
+  `photo_url` (blank allowed), `created_at`, `updated_at`. Stage 2 adds `sheet_dirty`.
+
+### Code normalisation (`inventory/codes.py`, F-6)
+- trim; Cyrillic look-alikes → Latin (`А→A`, `В→B`, `С→C`, `Е→E`, `Н→H`, `К→K`, `М→M`, `О→O`, `Р→P`, `Т→T`,
+  `Х→X`, `У→Y`) except series that are Cyrillic by design (`ОГ-n`, fire extinguishers, kept as is); upper-case;
+  collapse spaces around `-`; drop trailing `...`; `+ - 1` → `+-1`.
+
+### Photos (D-6, F-14)
+- `photo_url` accepts Drive links (`/file/d/<id>/…`, `open?id=<id>`, `uc?id=<id>`); `inventory/drive.py` extracts the
+  id and builds a direct-image URL. Which URL form renders reliably is checked by hand in Task 5 with a test photo
+  shared "anyone with the link" (`drive.google.com/thumbnail?id=…&sz=w1000`, `lh3.googleusercontent.com/d/…`).
+  No API access is needed for this.
+
+### Settings and secrets
+- `django-environ`, `.env` (git-ignored): `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `TIME_ZONE`; `.env.example`
+  committed. No ids or keys in the repo.
+
+## What Goes Where
+- **Implementation Steps**: code, migrations, tests, docker compose, docs in this repo.
+- **Post-Completion**: running the import on the real export, showing the app to the customer.
+
+## Implementation Steps
+
+### Task 1: Project skeleton and local infrastructure
+
+**Files:**
+- Create: `pyproject.toml`, `manage.py`, `config/__init__.py`, `config/settings.py`, `config/urls.py`,
+  `config/wsgi.py`, `config/celery.py`
+- Create: `docker-compose.yml`, `Dockerfile`, `.env.example`, `.gitignore`, `.gitattributes`, `README.md`
+- Create: `conftest.py`, `tests/test_smoke.py`
+
+- [ ] Django 5.2 project `config`; dependencies in `pyproject.toml` (django, psycopg[binary], django-environ,
+      celery[redis], openpyxl, pytest-django, ruff)
+- [ ] `docker-compose.yml`: `db` (postgres:17, host port 55432), `redis`, `web`, `worker`
+- [ ] settings from env; `ru` locale; `LOGIN_URL`; Celery app with eager mode in test settings
+- [ ] `.gitattributes` with `* text=auto eol=lf`; `.gitignore` covers `.env`, `*.xlsx`, `*.json` keys
+- [ ] write smoke tests: settings load, DB reachable, an eager Celery task runs
+- [ ] run tests - must pass before next task
+
+### Task 2: Inventory models
+
+**Files:**
+- Create: `inventory/` app (`models.py`, `admin.py`, `apps.py`, migrations)
+- Create: `inventory/tests/test_models.py`
+
+- [ ] `Room`, `ItemType`, `Item` as in Technical Details; unique constraints on codes
+- [ ] register them in Django admin with search fields
+- [ ] write tests: uniqueness, nullable FKs, `__str__`, ordering
+- [ ] run tests - must pass before next task
+
+### Task 3: Code normalisation
+
+**Files:**
+- Create: `inventory/codes.py`
+- Modify: `inventory/models.py`
+- Create: `inventory/tests/test_codes.py`
+
+- [ ] `normalize_code(raw) -> str` per the rules above
+- [ ] `split_code(code, room_prefixes) -> (room_prefix | None, rest)` for the import
+- [ ] normalise codes in `Room`/`ItemType`/`Item` `save()`
+- [ ] write tests with the real shapes from F-6 (`11А-NB-FL2-…`, ` IT3-NB-DK-GR-20`, `TCH-NB-CH-YLW-4...`,
+      `TCH-NB-WBDBL+ - 1`, `BС-GR`, `ОГ-12`)
+- [ ] write tests for empty/whitespace input and already-normal codes
+- [ ] run tests - must pass before next task
+
+### Task 4: Roles, login and guest management
+
+**Files:**
+- Create: `accounts/` app (`apps.py`, `views.py`, `forms.py`, `urls.py`, migration creating groups)
+- Create: `templates/base.html`, `templates/registration/login.html`, `templates/accounts/user_list.html`,
+  `templates/accounts/user_form.html`
+- Modify: `config/settings.py`, `config/urls.py`
+- Create: `accounts/tests/test_roles.py`, `accounts/tests/test_user_management.py`
+
+- [ ] data migration: groups `guest` (view items) and `warehouse_admin` (add/change/delete items, manage guests)
+- [ ] login/logout with Django auth views; `LoginRequiredMiddleware` on every page
+- [ ] `is_warehouse_admin(user)` helper for views and templates
+- [ ] guest management pages for admins (D-16): list guests, create guest (username + password), reset password,
+      deactivate/activate; admins cannot create admins or touch superusers
+- [ ] write tests: anonymous redirected to login; guest gets 403 on edit and user pages; admin creates, resets,
+      deactivates a guest; deactivated guest cannot log in; admin cannot edit another admin
+- [ ] run tests - must pass before next task
+
+### Task 5: Search, item card, admin CRUD and Drive photos
+
+**Files:**
+- Create: `inventory/views.py`, `inventory/forms.py`, `inventory/urls.py`, `inventory/drive.py`
+- Create: `templates/inventory/search.html`, `item_detail.html`, `item_form.html`, `item_confirm_delete.html`
+- Create: `inventory/tests/test_views.py`, `inventory/tests/test_drive.py`
+
+- [ ] search page: one box matching the normalised query against `inventory_code`, `item_type.code`,
+      `item_type.name`, `description`, `room.name`, `room.prefix`; filters by room and floor; paginated; HTMX results
+- [ ] item card: photo, type, room, floor; edit/delete buttons only for admins
+- [ ] create/update/delete views for admins; `ItemForm` rejects non-Drive photo links
+- [ ] `drive.py`: `extract_file_id(url)`, `image_url(file_id)`; check the URL form by hand with a test photo and fix it
+- [ ] write tests: search by type part of the code returns items from several rooms (R-8), Cyrillic query, empty
+      result, CRUD permissions, form errors
+- [ ] write tests for `extract_file_id` (each link form, invalid URL) and `image_url`
+- [ ] run tests - must pass before next task
+
+### Task 6: One-time import of the 2026 data from xlsx
+
+**Files:**
+- Create: `inventory/importers.py`, `inventory/management/commands/import_2026.py`
+- Create: `inventory/tests/test_import.py`, `inventory/tests/fixtures/import_2026.xlsx` (synthetic, built by a
+  helper in the test module or committed small)
+
+- [ ] `import_2026 <path.xlsx>`: `Префиксы помещений 2026` → `Room`; floor tabs → `Item`, room from the nearest
+      header above (F-3, including an item on the header row), floor from the tab name, description from `Описание`;
+      `Количество` ignored (F-7)
+- [ ] idempotent (re-run updates by `inventory_code`), `--dry-run`, report file (outside the repo by default) listing
+      changed codes, unknown rooms and skipped rows
+- [ ] write tests: header rows, dirty codes, unknown room, re-run does not duplicate, dry-run writes nothing
+- [ ] run tests - must pass before next task
+
+### Task 7: Verify acceptance criteria
+- [ ] R-1, R-2: login required; guest searches only; admin CRUD and guest management
+- [ ] R-3: a Drive photo shows on the item card
+- [ ] R-8 (partial, before types): searching `CH-YLW` finds chairs on all floors
+- [ ] import of the real export runs; the report is reviewed
+- [ ] full test suite: `docker compose run --rm web pytest`; `ruff check .`; `ruff format --check .`
+
+### Task 8: [Final] Update documentation
+- [ ] README: local start, env vars, `import_2026`, roles
+- [ ] `AGENTS.md` with project conventions (English in repo, no customer data or ids, test fixtures synthetic)
+- [ ] move this plan to `docs/plans/completed/`
+
+## Post-Completion
+*Informational, no checkboxes*
+- Run `import_2026` on a fresh export of the customer's sheet; send her the list of normalised codes and unknown rooms.
+- Show the local app to the customer (screen share) and collect feedback before stage 2.
