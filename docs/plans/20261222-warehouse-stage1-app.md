@@ -99,10 +99,11 @@
 - Create: `inventory/` app (`models.py`, `admin.py`, `apps.py`, migrations)
 - Create: `inventory/tests/test_models.py`
 
-- [ ] `Room`, `ItemType`, `Item` as in Technical Details; unique constraints on codes
-- [ ] register them in Django admin with search fields
-- [ ] write tests: uniqueness, nullable FKs, `__str__`, ordering
-- [ ] run tests - must pass before next task
+- [x] `Room`, `ItemType`, `Item` as in Technical Details; unique constraints on codes
+- [x] register them in Django admin with search fields
+- [x] write tests: uniqueness, nullable FKs, `__str__`, ordering
+- [x] run tests - must pass before next task
+- ➕ `Room` and `ItemType` use `on_delete=PROTECT`: a room or type with items cannot be deleted by accident
 
 ### Task 3: Code normalisation
 
