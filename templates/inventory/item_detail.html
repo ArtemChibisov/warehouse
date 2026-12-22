@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ item.inventory_code }} — Склад{% endblock %}
+{% block content %}
+<p><a href="{% url 'inventory:search' %}">← к поиску</a></p>
+<article>
+  <header><h1>{{ item.inventory_code }}</h1></header>
+  <div class="grid">
+    <div>
+      {% if photo %}
+        <a href="{{ item.photo_url }}" target="_blank" rel="noopener">
+          <img src="{{ photo }}" alt="Фото {{ item.inventory_code }}" style="max-height:420px">
+        </a>
+      {% else %}
+        <p><em>Фото нет.</em></p>
+      {% endif %}
+    </div>
+    <dl>
+      <dt>Описание</dt><dd>{{ item.description|default:"—" }}</dd>
+      <dt>Тип</dt><dd>{% if item.item_type %}{{ item.item_type.code }} — {{ item.item_type.name }}{% else %}—{% endif %}</dd>
+      <dt>Помещение</dt><dd>{{ item.room.name|default:"—" }}</dd>
+      <dt>Этаж</dt><dd>{{ item.room.floor|default:"—" }}</dd>
+      <dt>Изменён</dt><dd>{{ item.updated_at }}</dd>
+    </dl>
+  </div>
+  {% if perms.inventory.change_item or perms.inventory.delete_item %}
+  <footer>
+    {% if perms.inventory.change_item %}<a href="{% url 'inventory:item_update' item.pk %}" role="button">Изменить</a>{% endif %}
+    {% if perms.inventory.delete_item %}<a href="{% url 'inventory:item_delete' item.pk %}" role="button" class="secondary">Удалить</a>{% endif %}
+  </footer>
+  {% endif %}
+</article>
+{% endblock %}

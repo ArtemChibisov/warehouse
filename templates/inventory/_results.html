@@ -1,0 +1,26 @@
+<p>Найдено: {{ page.paginator.count }}</p>
+<table>
+  <thead><tr><th>Инвентарный номер</th><th>Описание</th><th>Тип</th><th>Помещение</th><th>Этаж</th></tr></thead>
+  <tbody>
+  {% for item in page %}
+    <tr>
+      <td><a href="{% url 'inventory:item_detail' item.pk %}">{{ item.inventory_code }}</a></td>
+      <td>{{ item.description }}</td>
+      <td>{{ item.item_type.code|default:"—" }}</td>
+      <td>{{ item.room.name|default:"—" }}</td>
+      <td>{{ item.room.floor|default:"—" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Ничего не найдено.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if page.has_other_pages %}
+<nav>
+  <ul>
+    {% if page.has_previous %}<li><a href="?{{ query }}&page={{ page.previous_page_number }}">← назад</a></li>{% endif %}
+    <li>стр. {{ page.number }} из {{ page.paginator.num_pages }}</li>
+    {% if page.has_next %}<li><a href="?{{ query }}&page={{ page.next_page_number }}">вперёд →</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}

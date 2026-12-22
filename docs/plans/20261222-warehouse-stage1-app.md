@@ -148,19 +148,25 @@
 ### Task 5: Search, item card, admin CRUD and Drive photos
 
 **Files:**
-- Create: `inventory/views.py`, `inventory/forms.py`, `inventory/urls.py`, `inventory/drive.py`
+- Create: `inventory/views.py`, `inventory/forms.py`, `inventory/urls.py`, `inventory/drive.py`, `inventory/search.py`,
+  `templates/inventory/_results.html` (HTMX partial)
+- Delete: `templates/home.html` (search is the home page)
 - Create: `templates/inventory/search.html`, `item_detail.html`, `item_form.html`, `item_confirm_delete.html`
 - Create: `inventory/tests/test_views.py`, `inventory/tests/test_drive.py`
 
-- [ ] search page: one box matching the normalised query against `inventory_code`, `item_type.code`,
+- [x] search page: one box matching the normalised query against `inventory_code`, `item_type.code`,
       `item_type.name`, `description`, `room.name`, `room.prefix`; filters by room and floor; paginated; HTMX results
-- [ ] item card: photo, type, room, floor; edit/delete buttons only for admins
-- [ ] create/update/delete views for admins; `ItemForm` rejects non-Drive photo links
-- [ ] `drive.py`: `extract_file_id(url)`, `image_url(file_id)`; check the URL form by hand with a test photo and fix it
-- [ ] write tests: search by type part of the code returns items from several rooms (R-8), Cyrillic query, empty
+- [x] item card: photo, type, room, floor; edit/delete buttons only for admins
+- [x] create/update/delete views for admins; `ItemForm` rejects non-Drive photo links
+- [x] `drive.py`: `extract_file_id(url)`, `image_url(file_id)` (default form `drive.google.com/thumbnail?id=…&sz=w1000`)
+- [ ] ⚠️ check the URL form by hand with a real photo shared "anyone with the link" (needs a test link from the owner)
+- [x] write tests: search by type part of the code returns items from several rooms (R-8), Cyrillic query, empty
       result, CRUD permissions, form errors
-- [ ] write tests for `extract_file_id` (each link form, invalid URL) and `image_url`
-- [ ] run tests - must pass before next task
+- [x] write tests for `extract_file_id` (each link form, invalid URL) and `image_url`
+- [x] run tests - must pass before next task
+- ➕ search: every word must match some field; code fields compared normalised, text fields as typed
+- ➕ `ItemForm.clean_inventory_code` normalises before the unique check, so a Cyrillic duplicate is a form error,
+  not a database error on save
 
 ### Task 6: One-time import of the 2026 data from xlsx
 

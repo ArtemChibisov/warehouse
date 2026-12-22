@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block head %}<script src="https://unpkg.com/htmx.org@2.0.4" defer></script>{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h1>Поиск</h1>
+  {% if perms.inventory.add_item %}<a href="{% url 'inventory:item_create' %}" role="button">Добавить предмет</a>{% endif %}
+</div>
+<form method="get" hx-get="{% url 'inventory:search' %}" hx-target="#results" hx-push-url="true"
+      hx-trigger="input changed delay:300ms from:#id_q, change from:select, submit">
+  <input type="search" name="q" id="id_q" value="{{ form.q.value|default:'' }}"
+         placeholder="Код, тип или описание: CH-YLW, стул, 11A" autofocus>
+  <div class="grid">
+    {{ form.room }}
+    {{ form.floor }}
+  </div>
+  <noscript><button type="submit">Найти</button></noscript>
+</form>
+<div id="results">{% include "inventory/_results.html" %}</div>
+{% endblock %}

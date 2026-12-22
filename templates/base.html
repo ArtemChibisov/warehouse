@@ -10,10 +10,10 @@
 <body>
   <header class="container">
     <nav>
-      <ul><li><strong><a href="/">Склад</a></strong></li></ul>
+      <ul><li><strong><a href="{% url 'inventory:search' %}">Склад</a></strong></li></ul>
       {% if user.is_authenticated %}
       <ul>
-        <li><a href="/">Поиск</a></li>
+        <li><a href="{% url 'inventory:search' %}">Поиск</a></li>
         {% if is_warehouse_admin %}<li><a href="{% url 'accounts:guest_list' %}">Гости</a></li>{% endif %}
         <li>
           <form method="post" action="{% url 'logout' %}" style="margin:0">
