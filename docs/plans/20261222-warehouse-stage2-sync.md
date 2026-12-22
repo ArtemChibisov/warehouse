@@ -177,19 +177,25 @@ Header row, checked on every read:
 ### Task 6: Discrepancy page, resolution and admin banner
 
 **Files:**
-- Create: `sync/views.py`, `sync/urls.py`, `sync/context_processors.py`
-- Create: `templates/sync/discrepancies.html`, `templates/sync/_banner.html`
+- Create: `sync/views.py`, `sync/urls.py`, `sync/context_processors.py`, `sync/resolve.py`
+- Create: `templates/sync/discrepancies.html`, `templates/sync/_banner.html`, `templates/sync/_status.html`
 - Modify: `config/settings.py`, `config/urls.py`, `templates/base.html`
 - Create: `sync/tests/test_resolve.py`, `sync/tests/test_views.py`
 
-- [ ] latest run (time, trigger, status, counters) and its open discrepancies, DB and sheet values side by side
-- [ ] actions: "take from sheet" (update or create the item through the model, which pushes back the normalised row),
+- [x] latest run (time, trigger, status, counters) and its open discrepancies, DB and sheet values side by side
+- [x] actions: "take from sheet" (update or create the item through the model, which pushes back the normalised row),
       "push from DB", "dismiss"; recorded with user and time
-- [ ] "Reconcile now" starts `run_reconcile.delay("manual")`; the page polls the run status with HTMX
-- [ ] banner for admins while the latest run has open discrepancies or failed
-- [ ] write tests: each action changes DB/`FakeSheet` as expected; invalid row cannot be taken; guest gets 403;
+- [x] "Reconcile now" starts `run_reconcile.delay("manual")`; the page polls the run status with HTMX
+- [x] banner for admins while the latest run has open discrepancies or failed
+- [x] write tests: each action changes DB/`FakeSheet` as expected; invalid row cannot be taken; guest gets 403;
       banner only for admins
-- [ ] run tests - must pass before next task
+- [x] run tests - must pass before next task
+- ➕ every write from a sheet row goes through `ItemForm`, so sheet values get the app's validation
+- ➕ "take from sheet" on a row without an id (or with a dead id) writes the new item into that same row
+  (`adopt_sheet_row`, located again by id and code because rows shift); a plain push would append a second row
+- ➕ "push from DB" on a sheet-only row removes it (`drop_sheet_row`); on `db_only`, "take from sheet" deletes the
+  item; an invalid row without an item can only be dismissed
+- ➕ actions that write to the sheet are refused while `SHEET_SYNC_ENABLED` is off
 
 ### Task 7: Daily schedule
 

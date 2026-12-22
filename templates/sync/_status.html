@@ -1,0 +1,3 @@
+<div id="run-status" hx-get="{% url 'sync:run_status' %}" hx-trigger="every 3s" hx-swap="outerHTML">
+  <p aria-busy="true">Сверка идёт…</p>
+</div>

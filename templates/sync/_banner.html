@@ -1,0 +1,9 @@
+{% if sync_failed %}
+<article role="alert" style="border-left:4px solid var(--pico-del-color)">
+  Последняя сверка с таблицей не удалась. <a href="{% url 'sync:discrepancies' %}">Подробнее</a>
+</article>
+{% elif sync_open_count %}
+<article role="alert" style="border-left:4px solid var(--pico-primary)">
+  Таблица и база расходятся: {{ sync_open_count }}. <a href="{% url 'sync:discrepancies' %}">Разобрать</a>
+</article>
+{% endif %}

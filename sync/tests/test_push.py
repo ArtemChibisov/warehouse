@@ -9,7 +9,14 @@ from inventory.importers import apply_import, parse_workbook
 from inventory.models import Item, ItemType, Room
 from inventory.tests.test_import import build_workbook
 from sync.sheet import get_sheet_client
-from sync.tasks import delete_item_row, push_dirty_items, push_item
+from sync.tasks import (
+    adopt_sheet_row,
+    delete_item_row,
+    drop_sheet_row,
+    push_dirty_items,
+    push_item,
+    run_reconcile,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -189,7 +196,10 @@ def test_api_error_class_is_retryable():
     assert APIError in RETRY["autoretry_for"]
 
 
-@pytest.mark.parametrize("task", [push_item, delete_item_row, push_dirty_items])
+@pytest.mark.parametrize(
+    "task",
+    [push_item, delete_item_row, push_dirty_items, adopt_sheet_row, drop_sheet_row, run_reconcile],
+)
 def test_sheet_tasks_are_routed_to_the_single_sheet_queue(task):
     route = task.app.amqp.router.route({}, task.name)
     assert route["queue"].name == "sheet"

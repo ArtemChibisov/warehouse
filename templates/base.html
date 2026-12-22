@@ -15,6 +15,7 @@
       <ul>
         <li><a href="{% url 'inventory:search' %}">Поиск</a></li>
         {% if is_warehouse_admin %}<li><a href="{% url 'accounts:guest_list' %}">Гости</a></li>{% endif %}
+        {% if perms.sync.resolve_discrepancy %}<li><a href="{% url 'sync:discrepancies' %}">Сверка</a></li>{% endif %}
         <li>
           <form method="post" action="{% url 'logout' %}" style="margin:0">
             {% csrf_token %}
@@ -26,6 +27,7 @@
     </nav>
   </header>
   <main class="container">
+    {% include "sync/_banner.html" %}
     {% for message in messages %}
       <article role="status">{{ message }}</article>
     {% endfor %}

@@ -123,7 +123,26 @@ class GspreadSheetClient:
                 return number
         return None
 
+    def find_row_number(self, row_id: str, inventory_code: str = "") -> int | None:
+        """Current number of the row with this id; a row without an id is matched by its code.
+
+        Rows shift when others are deleted, so a row reported by a reconcile is looked up again
+        when the admin acts on it.
+        """
+        for row in self.read_all():
+            if row.id != row_id:
+                continue
+            if row_id or row.inventory_code == normalize_code(inventory_code):
+                return row.row_number
+        return None
+
     # -- writing -------------------------------------------------------------------------------
+
+    def write_row(self, number: int, row: SheetRow) -> None:
+        self.ws.update(range_name=f"A{number}", values=[row.to_values()], value_input_option="RAW")
+
+    def delete_row_number(self, number: int) -> None:
+        self.ws.delete_rows(number)
 
     def ensure_header(self) -> None:
         first = self.ws.row_values(1)

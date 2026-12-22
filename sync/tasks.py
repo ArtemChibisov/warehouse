@@ -74,3 +74,31 @@ def run_reconcile(trigger: str = "schedule") -> int:
     from .reconcile import reconcile
 
     return reconcile(trigger).pk
+
+
+@shared_task(**RETRY)
+def adopt_sheet_row(item_id: int, row_id: str, inventory_code: str) -> str:
+    """Write an item created from a sheet row into that same row (it had no id, or a dead one),
+    so the next reconcile does not see the row twice."""
+    item = _items().filter(pk=item_id).first()
+    if item is None:
+        return "missing"
+    client = get_sheet_client()
+    number = client.find_row_number(row_id, inventory_code)
+    if number is None:
+        client.upsert(item_to_row(item))
+    else:
+        client.write_row(number, item_to_row(item))
+    record_pushed(item)
+    return "adopted"
+
+
+@shared_task(**RETRY)
+def drop_sheet_row(row_id: str, inventory_code: str) -> str:
+    """Remove a row the database does not have (resolution "push from DB" for sheet-only rows)."""
+    client = get_sheet_client()
+    number = client.find_row_number(row_id, inventory_code)
+    if number is None:
+        return "missing"
+    client.delete_row_number(number)
+    return "deleted"

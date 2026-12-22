@@ -17,6 +17,17 @@ from django.dispatch import receiver
 from inventory.models import Item, ItemType, Room
 
 _bulk = ContextVar("sheet_bulk_changes", default=False)
+_quiet = ContextVar("sheet_no_push", default=False)
+
+
+@contextmanager
+def no_push():
+    """Changes inside are marked "not pushed" but queue nothing: the caller queues its own task."""
+    token = _quiet.set(True)
+    try:
+        yield
+    finally:
+        _quiet.reset(token)
 
 
 @contextmanager
@@ -30,7 +41,7 @@ def bulk_changes():
 
 
 def _queue_on_commit(func, *args) -> None:
-    if settings.SHEET_SYNC_ENABLED:
+    if settings.SHEET_SYNC_ENABLED and not _quiet.get():
         transaction.on_commit(lambda: func(*args))
 
 

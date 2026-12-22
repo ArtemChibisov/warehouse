@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Сверка — Склад{% endblock %}
+{% block head %}<script src="https://unpkg.com/htmx.org@2.0.4" defer></script>{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center">
+  <h1>Сверка с таблицей</h1>
+  {% if sync_enabled %}
+  <form method="post" action="{% url 'sync:run_now' %}">
+    {% csrf_token %}<button type="submit">Сверить сейчас</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not sync_enabled %}<p><em>Синхронизация с таблицей выключена.</em></p>{% endif %}
+{% if waiting %}{% include "sync/_status.html" %}{% endif %}
+
+{% if latest %}
+<p>
+  Последняя сверка: {{ latest.started_at }} ({{ latest.get_trigger_display }}) —
+  <strong>{{ latest.get_status_display }}</strong>.
+  {% if latest.status == "ok" %}Строк: {{ latest.rows_read }}, ждут отправки: {{ latest.pending }}.{% endif %}
+</p>
+{% if latest.status == "failed" %}<pre>{{ latest.error }}</pre>{% endif %}
+{% else %}
+<p>Сверок ещё не было.</p>
+{% endif %}
+
+{% if last_ok %}
+<h2>Расхождения{% if last_ok != latest %} (по сверке {{ last_ok.started_at }}){% endif %}</h2>
+<table>
+  <thead><tr><th>Вид</th><th>Предмет</th><th>Строка</th><th>Что отличается</th><th></th></tr></thead>
+  <tbody>
+  {% for d in rows %}
+    <tr>
+      <td>{{ d.get_kind_display }}</td>
+      <td>
+        {% if d.item %}<a href="{% url 'inventory:item_detail' d.item.pk %}">{{ d.item }}</a>
+        {% else %}{{ d.sheet_values.inventory_code|default:"—" }}{% endif %}
+      </td>
+      <td>{{ d.sheet_row|default:"—" }}</td>
+      <td>
+        {% for field, pair in d.field_diffs.items %}
+          <div><code>{{ field }}</code>: база «{{ pair.0 }}» → таблица «{{ pair.1 }}»</div>
+        {% endfor %}
+        {% if d.reason %}<div><small>{{ d.reason }}</small></div>{% endif %}
+      </td>
+      <td>
+        <form method="post" style="display:flex;gap:.3rem;flex-wrap:wrap;margin:0">
+          {% csrf_token %}
+          {% if d.kind != "invalid" %}
+          <button formaction="{% url 'sync:resolve' d.pk 'take_sheet' %}" class="outline">
+            {% if d.kind == "db_only" %}Удалить из базы{% else %}Взять из таблицы{% endif %}
+          </button>
+          {% endif %}
+          {% if d.item or d.kind == "sheet_only" %}
+          <button formaction="{% url 'sync:resolve' d.pk 'push_db' %}" class="outline">
+            {% if d.kind == "sheet_only" %}Убрать строку{% else %}Отправить из базы{% endif %}
+          </button>
+          {% endif %}
+          <button formaction="{% url 'sync:resolve' d.pk 'dismiss' %}" class="secondary outline">Отклонить</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Расхождений нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
