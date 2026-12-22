@@ -61,7 +61,7 @@ jobs:
           # --env-file: ${WAREHOUSE_PORT} in the compose file is interpolated from it; the services'
           # env_file only reaches the containers.
           compose() { docker compose --env-file .env.production -f docker-compose.prod.yml "$@"; }
-          compose up -d --build
+          compose up -d --build --remove-orphans  # services removed from the file stop too
           # The Caddyfile is a single-file bind mount: git replaces the file (new inode), which the
           # running proxy never sees, so recreate the proxy to pick up the current Caddyfile.
           compose up -d --force-recreate --no-deps proxy
