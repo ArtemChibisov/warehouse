@@ -69,6 +69,9 @@ xlsx export taken on 2026-12-22; data samples below are quoted by tab name.
   `lh3.googleusercontent.com/d/…`).
 - F-15. Pasted-over-cell pictures (F-10) cannot be read through the Sheets API v4 at all; they are only reachable
   through the xlsx export. A one-time import can extract them; ongoing sync cannot.
+- F-16. `normalize_code` over all 535 codes of the 2026 tabs (2026-12-22): 121 codes change, none collide after
+  normalisation. Left as is on purpose: the `ОГ-n` series (Cyrillic by design) and 14 codes with a model name and a
+  space inside (`IT3-NB-ASUS X1504V-n`) — to show the customer.
 
 ## Questions
 

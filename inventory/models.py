@@ -1,5 +1,7 @@
 from django.db import models
 
+from .codes import normalize_code
+
 
 class Room(models.Model):
     """A room or area of the school; its prefix starts the inventory codes of items in it."""
@@ -16,6 +18,10 @@ class Room(models.Model):
     def __str__(self) -> str:
         return f"{self.name} ({self.prefix})"
 
+    def save(self, *args, **kwargs):
+        self.prefix = normalize_code(self.prefix)
+        super().save(*args, **kwargs)
+
 
 class ItemType(models.Model):
     """A kind of item, identified by the code without a room prefix (e.g. CH-YLW)."""
@@ -30,6 +36,10 @@ class ItemType(models.Model):
 
     def __str__(self) -> str:
         return f"{self.code} — {self.name}"
+
+    def save(self, *args, **kwargs):
+        self.code = normalize_code(self.code)
+        super().save(*args, **kwargs)
 
 
 class Item(models.Model):
@@ -64,3 +74,7 @@ class Item(models.Model):
 
     def __str__(self) -> str:
         return self.inventory_code
+
+    def save(self, *args, **kwargs):
+        self.inventory_code = normalize_code(self.inventory_code)
+        super().save(*args, **kwargs)

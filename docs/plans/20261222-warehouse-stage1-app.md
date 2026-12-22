@@ -112,13 +112,15 @@
 - Modify: `inventory/models.py`
 - Create: `inventory/tests/test_codes.py`
 
-- [ ] `normalize_code(raw) -> str` per the rules above
-- [ ] `split_code(code, room_prefixes) -> (room_prefix | None, rest)` for the import
-- [ ] normalise codes in `Room`/`ItemType`/`Item` `save()`
-- [ ] write tests with the real shapes from F-6 (`11А-NB-FL2-…`, ` IT3-NB-DK-GR-20`, `TCH-NB-CH-YLW-4...`,
+- [x] `normalize_code(raw) -> str` per the rules above
+- [x] `split_code(code, room_prefixes) -> (room_prefix | None, rest)` for the import
+- [x] normalise codes in `Room`/`ItemType`/`Item` `save()`
+- [x] write tests with the real shapes from F-6 (`11А-NB-FL2-…`, ` IT3-NB-DK-GR-20`, `TCH-NB-CH-YLW-4...`,
       `TCH-NB-WBDBL+ - 1`, `BС-GR`, `ОГ-12`)
-- [ ] write tests for empty/whitespace input and already-normal codes
-- [ ] run tests - must pass before next task
+- [x] write tests for empty/whitespace input and already-normal codes
+- [x] run tests - must pass before next task
+- ➕ look-alike Cyrillic is replaced only when the code has no other Cyrillic letters, so `ОГ-12` stays
+- ➕ checked on all 535 real codes: 121 change, no two codes collapse into one (research F-16)
 
 ### Task 4: Roles, login and guest management
 
@@ -176,6 +178,8 @@
 - [ ] R-8 (partial, before types): searching `CH-YLW` finds chairs on all floors
 - [ ] import of the real export runs; the report is reviewed
 - [ ] full test suite: `docker compose run --rm web pytest`; `ruff check .`; `ruff format --check .`
+- [ ] revmux review of the whole stage (personal project: run from `~/.claude-personal`, codex allowed); fix
+      agreed findings and re-run until clean
 
 ### Task 8: [Final] Update documentation
 - [ ] README: local start, env vars, `import_2026`, roles
