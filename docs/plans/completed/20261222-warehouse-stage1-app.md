@@ -160,7 +160,7 @@
 - [x] item card: photo, type, room, floor; edit/delete buttons only for admins
 - [x] create/update/delete views for admins; `ItemForm` rejects non-Drive photo links
 - [x] `drive.py`: `extract_file_id(url)`, `image_url(file_id)` (default form `drive.google.com/thumbnail?id=…&sz=w1000`)
-- [ ] ⚠️ check the URL form by hand with a real photo shared "anyone with the link" (needs a test link from the owner)
+- [ ] ⚠️ check the URL form by hand with a real photo shared "anyone with the link" — moved to stage 2 (owner, 2026-12-22)
 - [x] write tests: search by type part of the code returns items from several rooms (R-8), Cyrillic query, empty
       result, CRUD permissions, form errors
 - [x] write tests for `extract_file_id` (each link form, invalid URL) and `image_url`
@@ -224,7 +224,7 @@
 
 ### Task 9: Verify acceptance criteria
 - [x] R-1, R-2: login required; guest searches only; admin CRUD and guest management
-- [ ] ⚠️ R-3: a Drive photo shows on the item card (waits for a real Drive link, see Task 5)
+- [ ] ⚠️ R-3: a Drive photo shows on the item card — moved to stage 2 (owner, 2026-12-22)
 - [x] R-8 (partial, before types): searching `CH-YLW` finds chairs on all floors
 - [x] import of the real export runs on the server; the report is reviewed
 - [x] a push to `main` deploys automatically
@@ -238,9 +238,10 @@
 - ➕ revmux round 2 (final, 2/2 sources): no findings
 
 ### Task 10: [Final] Update documentation
-- [ ] README: local start, env vars, `import_2026`, roles
-- [ ] `AGENTS.md` with project conventions (English in repo, no customer data or ids, test fixtures synthetic)
-- [ ] move this plan to `docs/plans/completed/`
+- [x] README: local start, env vars, `import_2026`, roles, deploy link
+- [x] `AGENTS.md` with project conventions (English in repo, no customer data or ids, test fixtures synthetic);
+      `CLAUDE.md` imports it
+- [x] move this plan to `docs/plans/completed/`
 
 ## Post-Completion
 *Informational, no checkboxes*

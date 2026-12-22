@@ -127,7 +127,7 @@ Answered by the owner on 2026-12-22.
 Added on 2026-12-22 after a plan review with the owner:
 
 - D-15. The work is split into three stages, one plan file each: stage 1 — the app without Google
-  (`20261222-warehouse-stage1-app.md`), stage 2 — sheet sync (`20261222-warehouse-stage2-sync.md`), stage 3 —
+  (`completed/20261222-warehouse-stage1-app.md`), stage 2 — sheet sync (`20261222-warehouse-stage2-sync.md`), stage 3 —
   deployment and item types (`20261222-warehouse-stage3-deploy.md`). D-8 holds for stages 1–2; stage 3 reopens Q-8.
 - D-16. Admins manage guest accounts in the app (create, reset password, deactivate); they cannot create admins.
 - D-17. All sheet writes go through one Celery queue served by one worker with concurrency 1, so two pushes of the

@@ -87,6 +87,9 @@ Header row, checked on every read:
 
 ### Task 1: Spike: Google Sheets access
 
+- [ ] ➕ moved from stage 1: check by hand that a real Drive photo (shared "anyone with the link") renders
+      through `inventory.drive.image_url`; change the URL form if not
+
 **Files:**
 - Create: `docs/google-setup.md`
 - Create: `scripts/sheet_probe.py` (removed or kept as a dev tool at the end of the task)
