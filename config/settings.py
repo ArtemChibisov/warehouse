@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -102,3 +103,18 @@ CELERY_TASK_ALWAYS_EAGER = False
 # Every sheet write goes through one queue served by one single-process worker (D-17), so two
 # pushes never race on "find the row, else append".
 CELERY_TASK_ROUTES = {"sync.tasks.*": {"queue": "sheet"}}
+
+# Daily reconcile (R-6) at RECONCILE_AT local time, only once sync is enabled.
+RECONCILE_AT = env.str("RECONCILE_AT", default="03:00")
+_reconcile_hour, _reconcile_minute = (int(part) for part in RECONCILE_AT.split(":"))
+CELERY_BEAT_SCHEDULE = (
+    {
+        "daily-reconcile": {
+            "task": "sync.tasks.run_reconcile",
+            "schedule": crontab(hour=_reconcile_hour, minute=_reconcile_minute),
+            "args": ("schedule",),
+        }
+    }
+    if SHEET_SYNC_ENABLED
+    else {}
+)

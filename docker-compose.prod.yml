@@ -55,6 +55,12 @@ services:
     command: celery -A config worker -l info -Q sheet --concurrency 1 -n sheet@%h
     mem_limit: 200m
 
+  # Daily reconcile; the schedule state is disposable, a missed run just waits for the next day.
+  beat:
+    <<: *app
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
+    mem_limit: 128m
+
   proxy:
     image: caddy:2
     restart: unless-stopped

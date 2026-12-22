@@ -203,9 +203,11 @@ Header row, checked on every read:
 - Modify: `config/celery.py`, `config/settings.py`, `docker-compose.yml`
 - Create: `sync/tests/test_schedule.py`
 
-- [ ] `beat` service; schedule `run_reconcile("schedule")` daily at `RECONCILE_AT` in `TIME_ZONE`
-- [ ] write test: schedule entry with the right task, args and time
-- [ ] run tests - must pass before next task
+- [x] `beat` service; schedule `run_reconcile("schedule")` daily at `RECONCILE_AT` in `TIME_ZONE`
+- [x] write test: schedule entry with the right task, args and time
+- [x] run tests - must pass before next task
+- ➕ the schedule is empty while `SHEET_SYNC_ENABLED` is off, so an unconfigured install does not log a failed
+  run every night
 
 ### Task 8: Verify acceptance criteria
 - [ ] R-5: an edit in the app appears in the test sheet; a hand edit in the sheet appears as a discrepancy and can be

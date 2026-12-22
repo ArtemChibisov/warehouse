@@ -53,5 +53,9 @@ services:
     <<: *app
     command: celery -A config worker -l info -Q sheet --concurrency 1 -n sheet@%h
 
+  beat:
+    <<: *app
+    command: celery -A config beat -l info -s /tmp/celerybeat-schedule
+
 volumes:
   pgdata:
