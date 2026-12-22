@@ -1,5 +1,6 @@
 # secrets and customer data
 .env
+.env.production
 secrets/
 *service-account*.json
 *.xlsx

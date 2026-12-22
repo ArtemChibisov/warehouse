@@ -1,0 +1,79 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+# One deploy at a time; a newer push waits instead of racing the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: checks
+    # Switched on by the repository variable DEPLOY_ENABLED=true once the server is set up.
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_HEALTHCHECK_URL: ${{ secrets.DEPLOY_HEALTHCHECK_URL }}
+      DEPLOY_SHA: ${{ github.sha }}
+
+    steps:
+      - name: Validate deploy secrets
+        run: |
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_PORT"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_PATH"
+          test -n "$DEPLOY_HEALTHCHECK_URL"
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Add server to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -p "$DEPLOY_PORT" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        run: |
+          ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' DEPLOY_HEALTHCHECK_URL='$DEPLOY_HEALTHCHECK_URL' DEPLOY_SHA='$DEPLOY_SHA' bash -s" <<'EOF'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          # Deploy exactly the commit the checks job validated, not whatever main points to now.
+          git fetch origin main
+          git reset --hard "$DEPLOY_SHA"
+          docker compose -f docker-compose.prod.yml up -d --build
+          # The Caddyfile is a single-file bind mount: git replaces the file (new inode), which the
+          # running proxy never sees, so recreate the proxy to pick up the current Caddyfile.
+          docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps proxy
+          docker compose -f docker-compose.prod.yml ps
+          docker image prune -f >/dev/null
+
+          for attempt in $(seq 1 30); do
+            if curl -fsS -o /dev/null "$DEPLOY_HEALTHCHECK_URL"; then
+              echo "healthy"
+              exit 0
+            fi
+            echo "Healthcheck attempt ${attempt}/30 failed; waiting..."
+            sleep 5
+          done
+
+          docker compose -f docker-compose.prod.yml logs --tail=100 web proxy
+          exit 1
+          EOF

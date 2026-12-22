@@ -132,3 +132,14 @@ Added on 2026-12-22 after a plan review with the owner:
 - D-16. Admins manage guest accounts in the app (create, reset password, deactivate); they cannot create admins.
 - D-17. All sheet writes go through one Celery queue served by one worker with concurrency 1, so two pushes of the
   same item cannot race and append duplicate rows. A push reads the item at run time; a missing item deletes its row.
+
+Added on 2026-12-22 (owner's correction: deploy now, move later):
+
+- D-18 (reopens D-8, Q-8). Deploy already in stage 1, on the owner's personal VPS (the same LXC as other personal
+  projects, see the server notes outside the repo), later moved to another host. Automatic deploy on every push to
+  `main` after CI passes, the same way as the owner's other personal project: GitHub Actions → SSH → `git reset` to the
+  checked commit → `docker compose up -d --build`.
+- D-19. Own Linux user `warehouse` (docker group, own deploy key) and own Caddy on a free host port; the hoster's panel
+  forwards an external port to it. No shared proxy with other projects, so moving out later is a copy of the stack.
+- F-18. The VPS has 2 CPUs and 2 GB RAM shared by three running stacks; about 1 GB is free (2026-12-22). The
+  warehouse stack gets memory limits, 2 gunicorn workers and Celery concurrency 1.

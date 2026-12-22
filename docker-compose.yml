@@ -1,6 +1,9 @@
-# Local development stack. Production compose comes in stage 3.
+# Local development stack. Production: docker-compose.prod.yml.
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      INSTALL_DEV: "true"
   env_file: .env
   environment:
     DATABASE_URL: postgres://warehouse:warehouse@db:5432/warehouse

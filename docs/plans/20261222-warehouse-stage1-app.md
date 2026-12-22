@@ -3,9 +3,10 @@
 ## Overview
 - First of three stages (D-15). Builds the Django app on Postgres: login, roles, guest management, item search,
   item card with a Drive photo, admin CRUD, and a one-time import of the customer's 2026 data from an xlsx export.
-- Result: the app runs locally with the real 535 items and can be shown to the customer.
+- Result: the app runs on the owner's VPS with automatic deploy on push to `main` (D-18, D-19) and holds the real
+  535 items, so the customer can try it.
 - No Google API calls in this stage. Stage 2 (`20261222-warehouse-stage2-sync.md`) adds the sheet sync;
-  stage 3 (`20261222-warehouse-stage3-deploy.md`) deploys and imports item types.
+  stage 3 (`20261222-warehouse-stage3-deploy.md`) imports item types, adds backups and moves to the final host.
 - Research, facts and decisions: `docs/plans/research/warehouse-mvp/research.md` (F-n, Q-n, D-n).
 
 ## Context (from discovery)
@@ -183,21 +184,58 @@
 - [x] run tests - must pass before next task
 - ➕ dry run on the real export: 28 rooms, 535 items, 0 unknown room headers, 41 rows without a code (F-17)
 
-### Task 7: Verify acceptance criteria
+### Task 7: Production stack
+
+**Files:**
+- Create: `docker-compose.prod.yml`, `deploy/Caddyfile`
+- Modify: `Dockerfile` (no dev dependencies in production), `pyproject.toml` (gunicorn), `config/settings.py`,
+  `docker-compose.yml`, `.env.example`
+- Create: `tests/test_prod_settings.py`
+
+- [x] `docker-compose.prod.yml`: `db`, `redis`, `web` (migrate, collectstatic, gunicorn 2 workers), `worker`
+      (concurrency 1), `proxy` (Caddy on a host port from env, static files from a volume); memory limits (F-18);
+      `restart: unless-stopped`; env from `.env.production` on the server
+- [x] settings: `CSRF_TRUSTED_ORIGINS` from env; production runs with `DEBUG=False`
+- [x] Dockerfile build arg: dev image installs the dev group, production image does not
+- [x] write tests: settings fail clearly without `SECRET_KEY`; `manage.py check --deploy` has no errors besides the
+      HTTPS ones (plain HTTP on a port until a domain exists)
+- [x] smoke check: the production stack starts locally and serves `/login/` and `/static/`
+- [x] run tests - must pass before next task
+- ➕ local smoke of the production stack: all services up, ~245 MB in total, no dev packages in the image
+
+### Task 8: CI and automatic deploy
+
+**Files:**
+- Create: `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `docs/deploy.md`
+
+- [x] CI on every push and PR: uv, Postgres service, `pytest`, `ruff check`, `ruff format --check`
+- [x] deploy on push to `main` after CI: SSH as `warehouse`, `git reset --hard <checked sha>`,
+      `docker compose -f docker-compose.prod.yml up -d --build`, recreate the proxy, healthcheck `/login/`;
+      one deploy at a time; secrets `DEPLOY_*` in GitHub, nothing in the repo; the job runs only when the repo
+      variable `DEPLOY_ENABLED=true`, so CI can be green before the server is ready
+- [x] `docs/deploy.md`: one-time server setup (user, key, checkout, `.env.production`), no addresses or keys
+- [ ] owner's steps (see Post-Completion): port forward in the hoster's panel, `warehouse` user as root
+- [ ] first deploy green; the site answers on the external port; superuser created on the server
+- [ ] import the real export on the server with `import_2026` (the xlsx is copied over SSH and deleted after)
+
+### Task 9: Verify acceptance criteria
 - [ ] R-1, R-2: login required; guest searches only; admin CRUD and guest management
 - [ ] R-3: a Drive photo shows on the item card
 - [ ] R-8 (partial, before types): searching `CH-YLW` finds chairs on all floors
-- [ ] import of the real export runs; the report is reviewed
+- [ ] import of the real export runs on the server; the report is reviewed
+- [ ] a push to `main` deploys automatically
 - [ ] full test suite: `docker compose run --rm web pytest`; `ruff check .`; `ruff format --check .`
 - [ ] revmux review of the whole stage (personal project: run from `~/.claude-personal`, codex allowed); fix
       agreed findings and re-run until clean
 
-### Task 8: [Final] Update documentation
+### Task 10: [Final] Update documentation
 - [ ] README: local start, env vars, `import_2026`, roles
 - [ ] `AGENTS.md` with project conventions (English in repo, no customer data or ids, test fixtures synthetic)
 - [ ] move this plan to `docs/plans/completed/`
 
 ## Post-Completion
 *Informational, no checkboxes*
+- Owner, before Task 8 can finish: add a port forward in the hoster's panel to the warehouse proxy port; as root
+  create the `warehouse` user (docker group) and authorise its deploy key (commands in `docs/deploy.md`).
 - Run `import_2026` on a fresh export of the customer's sheet; send her the list of normalised codes and unknown rooms.
-- Show the local app to the customer (screen share) and collect feedback before stage 2.
+- Give the customer the link and a guest or admin account; collect feedback before stage 2.

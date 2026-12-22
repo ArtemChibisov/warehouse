@@ -1,11 +1,12 @@
-# Warehouse stage 3: deployment and item types
+# Warehouse stage 3: item types, backups and the final host
 
 ## Overview
 - Third of three stages (D-15); starts after stage 2.
 - Puts the app on a server the customer can reach over HTTPS, with backups and CI, connects it to the customer's
   real spreadsheet, and imports item types from the customer's codes-without-prefix tab (R-8).
-- ⚠️ The host, domain and deploy method are not decided yet (Q-8, D-8 says local only so far). This plan is refined
-  at the start of the stage; tasks below are the parts that do not depend on that choice, plus a decision task.
+- ⚠️ Changed by D-18: the app is already deployed with CI and automatic deploy in stage 1 (Tasks 7–8). This stage
+  keeps item types, backups, a domain with HTTPS and the move to the final host; Tasks 2–5 below are reduced to what
+  stage 1 did not cover and are refined at the start of the stage.
 
 ## Context (from discovery)
 - Built on stages 1 and 2: docker compose with `web`, `worker`, `worker-sheet`, `beat`, `db`, `redis`.
