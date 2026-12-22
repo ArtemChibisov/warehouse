@@ -102,6 +102,13 @@
 - [ ] write tests: types created, items linked by normalised code, ambiguous match reported, re-run idempotent
 - [ ] run tests - must pass before next task
 
+### ➕ Task 6a: Switch from the working copy to the customer's original spreadsheet (D-20)
+- [ ] agree the moment with the customer; reconcile the copy and resolve every open discrepancy first
+- [ ] share the original with the service account; remove its id from `GOOGLE_SHEET_PROTECTED_IDS`,
+      set `GOOGLE_SHEET_ID` to it (the copy's id may go into the protected list instead)
+- [ ] `sheet_fill` creates and fills `App: items` in the original; the customer's own tabs are not touched
+- [ ] reconcile shows no discrepancies; tell the customer which tab is now the live one
+
 ### Task 7: Verify acceptance criteria
 - [ ] the app is reachable over HTTPS; login works; guest and admin roles behave as in stage 1
 - [ ] sync and reconcile work against the customer's sheet

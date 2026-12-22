@@ -7,4 +7,4 @@ class SyncConfig(AppConfig):
     verbose_name = "Синхронизация с таблицей"
 
     def ready(self):
-        from . import signals  # noqa: F401  (registers the receivers)
+        from . import checks, signals  # noqa: F401  (registers the receivers and checks)

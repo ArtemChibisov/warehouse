@@ -95,8 +95,9 @@ Header row, checked on every read:
 - Create: `scripts/sheet_probe.py` (removed or kept as a dev tool at the end of the task)
 
 - [ ] Google Cloud project on the personal account, Sheets API enabled, service account, JSON key outside the repo
-- [ ] personal test spreadsheet shared with the service account; probe reads, appends, updates and deletes a row
-      with gspread
+- [ ] working copy of the customer's spreadsheet (File → Make a copy, owned by the owner, D-20) shared with the
+      service account; probe reads, appends, updates and deletes a row in the app tab with gspread; the
+      original is not shared and its id goes into `GOOGLE_SHEET_PROTECTED_IDS`
 - [ ] note the behaviour that matters: header handling, row deletion shifting rows, error types on quota/permission
 - [ ] write `docs/google-setup.md` (steps, no ids or keys)
 - [ ] no automated tests in this task (spike); record findings in the research file as new facts
@@ -210,6 +211,18 @@ Header row, checked on every read:
   run every night
 - ➕ one Celery worker serves both queues (`-Q celery,sheet -c 1`) instead of a separate `worker-sheet`: the
   default queue has no real tasks and the VPS had ~550 MB free with both (F-18)
+
+### ➕ Task 7a: Guard the customer's original spreadsheet (D-20)
+
+**Files:**
+- Modify: `sync/sheet.py`, `config/settings.py`, `sync/apps.py`
+- Create: `sync/checks.py`, `sync/tests/test_protected.py`
+
+- [x] `GOOGLE_SHEET_PROTECTED_IDS`: the client refuses to open a listed spreadsheet (`ProtectedSheetError`,
+      not retried), before any API call
+- [x] system check `sync.E001` fails `manage.py check` / `migrate` when `GOOGLE_SHEET_ID` is protected
+- [x] tests: client, push, reconcile and the check against a protected id; the copy is allowed
+- [x] run tests - must pass before next task
 
 ### Task 8: Verify acceptance criteria
 - [ ] R-5: an edit in the app appears in the test sheet; a hand edit in the sheet appears as a discrepancy and can be

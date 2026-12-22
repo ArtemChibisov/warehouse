@@ -143,3 +143,11 @@ Added on 2026-12-22 (owner's correction: deploy now, move later):
   forwards an external port to it. No shared proxy with other projects, so moving out later is a copy of the stack.
 - F-18. The VPS has 2 CPUs and 2 GB RAM shared by three running stacks; about 1 GB is free (2026-12-22). The
   warehouse stack gets memory limits, 2 gunicorn workers and Celery concurrency 1.
+
+Added on 2026-12-22 (owner):
+
+- D-20. The customer's original spreadsheet must not change for now. Development, testing and the first period of
+  use run on a **copy** of its current state, owned by the owner and shared with the service account; the switch to
+  the original is a separate, later step (stage 3). The original is not shared with the service account until then.
+  Its id goes into `GOOGLE_SHEET_PROTECTED_IDS` on every install: the client refuses to open it, reconcile fails,
+  and `manage.py check` (run by `migrate` on deploy) fails if `GOOGLE_SHEET_ID` points at it.

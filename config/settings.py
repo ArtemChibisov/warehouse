@@ -91,6 +91,9 @@ LOGOUT_REDIRECT_URL = "login"
 GOOGLE_SHEET_ID = env.str("GOOGLE_SHEET_ID", default="")
 GOOGLE_SERVICE_ACCOUNT_FILE = env.str("GOOGLE_SERVICE_ACCOUNT_FILE", default="")
 SHEET_TAB = env.str("SHEET_TAB", default="App: items")
+# Spreadsheets the app must never open (D-20): the customer's original stays untouched while we
+# work on a copy. Listing it here makes a wrong GOOGLE_SHEET_ID fail instead of writing to it.
+GOOGLE_SHEET_PROTECTED_IDS = env.list("GOOGLE_SHEET_PROTECTED_IDS", default=[])
 SHEET_BACKEND = env.str("SHEET_BACKEND", default="gspread")  # "fake" in tests
 # Push item changes to the sheet. Off until the key and the sheet are set up; changes made meanwhile
 # stay marked "not pushed" and go out with the next push_dirty_items.

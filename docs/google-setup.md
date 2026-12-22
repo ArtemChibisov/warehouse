@@ -14,11 +14,16 @@ this repository.
 
 ## Spreadsheet
 
-1. Share the spreadsheet with the service account e-mail (`…@….iam.gserviceaccount.com`) as **Editor**.
+Until the switch in stage 3 the app works on a **copy** of the customer's spreadsheet (D-20): File →
+Make a copy, owned by the owner. Do not share the original with the service account, and list its id
+in `GOOGLE_SHEET_PROTECTED_IDS` so a wrong `GOOGLE_SHEET_ID` fails instead of writing to it.
+
+1. Share the working copy with the service account e-mail (`…@….iam.gserviceaccount.com`) as **Editor**.
 2. Settings (`.env` / `.env.production`):
 
    ```
-   GOOGLE_SHEET_ID=<id from the spreadsheet URL>
+   GOOGLE_SHEET_ID=<id of the working copy>
+   GOOGLE_SHEET_PROTECTED_IDS=<id of the customer's original>
    GOOGLE_SERVICE_ACCOUNT_FILE=/app/secrets/service-account.json
    SHEET_TAB=App: items
    SHEET_SYNC_ENABLED=true

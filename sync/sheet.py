@@ -28,6 +28,10 @@ EDITABLE = ("inventory_code", "type_code", "room_prefix", "description", "photo_
 _CODE_COLUMNS = ("inventory_code", "type_code", "room_prefix")
 
 
+class ProtectedSheetError(Exception):
+    """GOOGLE_SHEET_ID names a spreadsheet the app must not touch (D-20)."""
+
+
 class SheetHeaderError(Exception):
     """The tab's first row is not the expected header: refuse to read or write it."""
 
@@ -210,8 +214,18 @@ def _open_worksheet():
         return spreadsheet.add_worksheet(title=settings.SHEET_TAB, rows=1000, cols=len(HEADER))
 
 
+def check_not_protected(sheet_id: str) -> None:
+    """Refuse a protected spreadsheet before it is even opened: opening can create the app tab."""
+    if sheet_id and sheet_id in settings.GOOGLE_SHEET_PROTECTED_IDS:
+        raise ProtectedSheetError(
+            "GOOGLE_SHEET_ID is listed in GOOGLE_SHEET_PROTECTED_IDS: the app must not touch this "
+            "spreadsheet; point GOOGLE_SHEET_ID at the working copy"
+        )
+
+
 def get_sheet_client() -> GspreadSheetClient:
     """The real tab, or the in-memory one when ``SHEET_BACKEND = "fake"`` (tests)."""
+    check_not_protected(settings.GOOGLE_SHEET_ID)
     if settings.SHEET_BACKEND == "fake":
         from .fake_sheet import shared_worksheet
 
