@@ -89,6 +89,10 @@ class Item(NormalizedCodeMixin, models.Model):
     photo_url = models.URLField("ссылка на фото", max_length=500, blank=True)
     created_at = models.DateTimeField("создан", auto_now_add=True)
     updated_at = models.DateTimeField("изменён", auto_now=True)
+    # Sheet sync (stage 2): every change bumps sheet_version; a push records the version it wrote.
+    # A push clears "dirty" only if no newer change arrived meanwhile.
+    sheet_version = models.PositiveIntegerField(default=1, editable=False)
+    sheet_pushed_version = models.PositiveIntegerField(default=0, editable=False)
 
     code_field = "inventory_code"
 
@@ -99,3 +103,7 @@ class Item(NormalizedCodeMixin, models.Model):
 
     def __str__(self) -> str:
         return self.inventory_code
+
+    @property
+    def sheet_dirty(self) -> bool:
+        return self.sheet_version != self.sheet_pushed_version

@@ -48,5 +48,10 @@ services:
     <<: *app
     command: celery -A config worker -l info
 
+  # Sheet writes: one queue, one process (D-17).
+  worker-sheet:
+    <<: *app
+    command: celery -A config worker -l info -Q sheet --concurrency 1 -n sheet@%h
+
 volumes:
   pgdata:

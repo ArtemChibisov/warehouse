@@ -142,6 +142,28 @@ class GspreadSheetClient:
                 range_name=f"A{number}", values=[row.to_values()], value_input_option="RAW"
             )
 
+    def upsert_many(self, rows: list[SheetRow]) -> None:
+        """Bulk upsert: one read of the id column, one batch update, one append."""
+        if not rows:
+            return
+        self.ensure_header()
+        numbers = {
+            str(value).strip(): number
+            for number, value in enumerate(self.ws.col_values(1), start=1)
+            if number > 1 and str(value).strip()
+        }
+        updates, appends = [], []
+        for row in rows:
+            number = numbers.get(row.id)
+            if number is None:
+                appends.append(row.to_values())
+            else:
+                updates.append({"range": f"A{number}", "values": [row.to_values()]})
+        if updates:
+            self.ws.batch_update(updates, value_input_option="RAW")
+        if appends:
+            self.ws.append_rows(appends, value_input_option="RAW")
+
     def delete(self, item_id: int) -> None:
         self.ensure_header()
         number = self._find_row_number(item_id)

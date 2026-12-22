@@ -160,6 +160,16 @@ def apply_import(result: ImportResult, dry_run: bool = False) -> ImportResult:
     unrecognised header, so no room) is never written over a stored one: an admin may have filled
     it in by hand since the last run.
     """
+    from sync.signals import bulk_changes
+
+    with bulk_changes():
+        _write(result)
+    if dry_run:
+        transaction.set_rollback(True)
+    return result
+
+
+def _write(result: ImportResult) -> None:
     rooms = {}
     for parsed in result.rooms:
         defaults = {"prefix": parsed.prefix}
@@ -176,6 +186,3 @@ def apply_import(result: ImportResult, dry_run: bool = False) -> ImportResult:
             result.created += 1
         else:
             result.updated += 1
-    if dry_run:
-        transaction.set_rollback(True)
-    return result

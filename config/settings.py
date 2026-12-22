@@ -90,8 +90,14 @@ GOOGLE_SHEET_ID = env.str("GOOGLE_SHEET_ID", default="")
 GOOGLE_SERVICE_ACCOUNT_FILE = env.str("GOOGLE_SERVICE_ACCOUNT_FILE", default="")
 SHEET_TAB = env.str("SHEET_TAB", default="App: items")
 SHEET_BACKEND = env.str("SHEET_BACKEND", default="gspread")  # "fake" in tests
+# Push item changes to the sheet. Off until the key and the sheet are set up; changes made meanwhile
+# stay marked "not pushed" and go out with the next push_dirty_items.
+SHEET_SYNC_ENABLED = env.bool("SHEET_SYNC_ENABLED", default=False)
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ALWAYS_EAGER = False
+# Every sheet write goes through one queue served by one single-process worker (D-17), so two
+# pushes never race on "find the row, else append".
+CELERY_TASK_ROUTES = {"sync.tasks.*": {"queue": "sheet"}}

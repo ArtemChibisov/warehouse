@@ -124,16 +124,26 @@ Header row, checked on every read:
 - Modify: `sync/apps.py`, `inventory/models.py` (+ migration for `sheet_dirty`), `config/celery.py`,
   `docker-compose.yml`
 - Create: `sync/tests/test_push.py`
+- Modify: `inventory/importers.py` (bulk push), `sync/sheet.py` (`upsert_many`), `sync/fake_sheet.py`
 
-- [ ] signals set `sheet_dirty` and schedule `push_item` / `delete_item_row` via `transaction.on_commit`;
+- [x] signals set `sheet_dirty` and schedule `push_item` / `delete_item_row` via `transaction.on_commit`;
       `Room`/`ItemType` changes push their items
-- [ ] `push_item` reads the item at run time; missing item → delete row; clears `sheet_dirty` with an
+- [x] `push_item` reads the item at run time; missing item → delete row; clears `sheet_dirty` with an
       `updated_at` guard and without firing signals
-- [ ] route `sync.*` to queue `sheet`; compose service `worker-sheet` with `-c 1`; `autoretry_for` Google and
+- [x] route `sync.*` to queue `sheet`; compose service `worker-sheet` with `-c 1`; `autoretry_for` Google and
       network errors with backoff and a retry limit
-- [ ] write tests with `FakeSheet`: create/update/delete reach the sheet; rollback sends nothing; Google error keeps
+- [x] write tests with `FakeSheet`: create/update/delete reach the sheet; rollback sends nothing; Google error keeps
       `sheet_dirty`; newer edit keeps the flag; item deleted before its push → row removed, no error
-- [ ] run tests - must pass before next task
+- [x] run tests - must pass before next task
+- ➕ `sheet_version` / `sheet_pushed_version` instead of a bare `sheet_dirty` flag: a bulk mark (room rename)
+  does not change `updated_at`, so an `updated_at` guard could clear the flag over a newer change;
+  `Item.sheet_dirty` is a property comparing the two
+- ➕ the version bump is a `QuerySet.update` in `post_save` (not a field set in `save()`): `update_or_create`
+  saves with `update_fields`, which would drop a flag set on the instance
+- ➕ `push_dirty_items`: one batch write for bulk changes (import, room or type rename) instead of a task per
+  item, to stay far below the Sheets API quota
+- ➕ `SHEET_SYNC_ENABLED` (default off): nothing is queued until Google access is set up; changes stay dirty
+  and go out with the first `push_dirty_items`
 
 ### Task 4: Initial fill of the tab
 

@@ -44,6 +44,9 @@ class FakeWorksheet:
 
     def update(self, range_name: str, values: list[list], value_input_option: str = "RAW"):
         self._call("update")
+        self._write(range_name, values)
+
+    def _write(self, range_name: str, values: list[list]):
         start_row, start_col = _parse_a1(range_name)
         for offset, values_row in enumerate(values):
             number = start_row + offset
@@ -60,6 +63,17 @@ class FakeWorksheet:
         while self.rows and not any(self.rows[-1]):
             self.rows.pop()
         self.rows.append([str(v) for v in values])
+
+    def batch_update(self, data: list[dict], value_input_option: str = "RAW"):
+        self._call("batch_update")
+        for entry in data:
+            self._write(entry["range"], entry["values"])
+
+    def append_rows(self, values: list[list], value_input_option: str = "RAW"):
+        self._call("append_rows")
+        while self.rows and not any(self.rows[-1]):
+            self.rows.pop()
+        self.rows.extend([str(v) for v in row] for row in values)
 
     def delete_rows(self, number: int):
         self._call("delete_rows")
