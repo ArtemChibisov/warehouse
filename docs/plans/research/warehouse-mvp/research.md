@@ -72,6 +72,9 @@ xlsx export taken on 2026-12-22; data samples below are quoted by tab name.
 - F-16. `normalize_code` over all 535 codes of the 2026 tabs (2026-12-22): 121 codes change, none collide after
   normalisation. Left as is on purpose: the `ОГ-n` series (Cyrillic by design) and 14 codes with a model name and a
   space inside (`IT3-NB-ASUS X1504V-n`) — to show the customer.
+- F-17. Dry run of `import_2026` on the real export (2026-12-22): 28 rooms, 535 items, every room header matched,
+  41 rows skipped because they have a description but no inventory code (air conditioners, wall clocks). Rooms with no
+  items on the floor tabs: `Двор`, the three floor corridors, `Мастерская`. To show the customer.
 
 ## Questions
 

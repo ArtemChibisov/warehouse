@@ -172,16 +172,16 @@
 
 **Files:**
 - Create: `inventory/importers.py`, `inventory/management/commands/import_2026.py`
-- Create: `inventory/tests/test_import.py`, `inventory/tests/fixtures/import_2026.xlsx` (synthetic, built by a
-  helper in the test module or committed small)
+- Create: `inventory/tests/test_import.py` (the synthetic workbook is built in the test, nothing committed)
 
-- [ ] `import_2026 <path.xlsx>`: `Префиксы помещений 2026` → `Room`; floor tabs → `Item`, room from the nearest
+- [x] `import_2026 <path.xlsx>`: `Префиксы помещений 2026` → `Room`; floor tabs → `Item`, room from the nearest
       header above (F-3, including an item on the header row), floor from the tab name, description from `Описание`;
       `Количество` ignored (F-7)
-- [ ] idempotent (re-run updates by `inventory_code`), `--dry-run`, report file (outside the repo by default) listing
+- [x] idempotent (re-run updates by `inventory_code`), `--dry-run`, report file (outside the repo by default) listing
       changed codes, unknown rooms and skipped rows
-- [ ] write tests: header rows, dirty codes, unknown room, re-run does not duplicate, dry-run writes nothing
-- [ ] run tests - must pass before next task
+- [x] write tests: header rows, dirty codes, unknown room, re-run does not duplicate, dry-run writes nothing
+- [x] run tests - must pass before next task
+- ➕ dry run on the real export: 28 rooms, 535 items, 0 unknown room headers, 41 rows without a code (F-17)
 
 ### Task 7: Verify acceptance criteria
 - [ ] R-1, R-2: login required; guest searches only; admin CRUD and guest management
