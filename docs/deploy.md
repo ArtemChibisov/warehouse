@@ -33,7 +33,8 @@ Addresses, ports and keys are not kept in this repository.
 
 ## Data import on the server
 
-Copy the xlsx export to the server, run the import inside the web container, delete the file:
+Copy the xlsx export to the server, run the import inside the web container, delete the file
+(run these as separate commands: `exec` inside a piped script would swallow the lines after it):
 
 ```bash
 docker compose -f docker-compose.prod.yml cp export.xlsx web:/tmp/export.xlsx

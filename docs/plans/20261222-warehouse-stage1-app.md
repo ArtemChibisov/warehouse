@@ -214,9 +214,13 @@
       one deploy at a time; secrets `DEPLOY_*` in GitHub, nothing in the repo; the job runs only when the repo
       variable `DEPLOY_ENABLED=true`, so CI can be green before the server is ready
 - [x] `docs/deploy.md`: one-time server setup (user, key, checkout, `.env.production`), no addresses or keys
-- [ ] owner's steps (see Post-Completion): port forward in the hoster's panel, `warehouse` user as root
-- [ ] first deploy green; the site answers on the external port; superuser created on the server
-- [ ] import the real export on the server with `import_2026` (the xlsx is copied over SSH and deleted after)
+- [x] owner's steps (see Post-Completion): port forward in the hoster's panel, `warehouse` user as root
+- [x] first deploy green; the site answers on the external port
+- [ ] superuser created on the server (owner)
+- [x] import the real export on the server with `import_2026` (the xlsx is copied over SSH and deleted after)
+
+- ➕ `docker compose exec -T` inside a `bash -s` heredoc reads the rest of the script as its stdin: run such
+  steps as separate SSH commands (the first import run left the xlsx behind; removed by hand)
 
 ### Task 9: Verify acceptance criteria
 - [ ] R-1, R-2: login required; guest searches only; admin CRUD and guest management
