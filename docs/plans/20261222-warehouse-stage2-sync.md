@@ -164,13 +164,15 @@ Header row, checked on every read:
 - Modify: `sync/tasks.py`
 - Create: `sync/tests/test_reconcile.py`
 
-- [ ] `ReconcileRun`, `Discrepancy`; data migration granting `sync.resolve_discrepancy` to `warehouse_admin`
-- [ ] `reconcile(trigger)`: compare editable columns after normalisation; produce the four kinds; items with
+- [x] `ReconcileRun`, `Discrepancy`; data migration granting `sync.resolve_discrepancy` to `warehouse_admin`
+- [x] `reconcile(trigger)`: compare editable columns after normalisation; produce the four kinds; items with
       `sheet_dirty` counted as pending, not as discrepancies; open discrepancies of older runs become `superseded`
-- [ ] `run_reconcile` task on queue `sheet`; failure stores `status=failed` with the error
-- [ ] write tests: each kind; identical data → zero rows; normalised-equal values are not a diff; derived columns
+- [x] `run_reconcile` task on queue `sheet`; failure stores `status=failed` with the error
+- [x] write tests: each kind; identical data → zero rows; normalised-equal values are not a diff; derived columns
       ignored; header mismatch fails the run; pending items not reported
-- [ ] run tests - must pass before next task
+- [x] run tests - must pass before next task
+- ➕ a row whose id is no longer in the database is `sheet_only` (item deleted, row left); a duplicate id,
+  or a code another item has, is `invalid`; a failed run keeps the older open discrepancies
 
 ### Task 6: Discrepancy page, resolution and admin banner
 

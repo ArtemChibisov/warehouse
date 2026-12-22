@@ -66,3 +66,11 @@ def push_dirty_items() -> int:
         for item in items:
             record_pushed(item)
     return len(items)
+
+
+@shared_task
+def run_reconcile(trigger: str = "schedule") -> int:
+    """Runs on the sheet queue too, so it reads the tab after the pushes queued before it."""
+    from .reconcile import reconcile
+
+    return reconcile(trigger).pk

@@ -11,7 +11,13 @@ def test_groups_have_expected_permissions():
     guest = {p.codename for p in Group.objects.get(name=GUEST_GROUP).permissions.all()}
     admin = {p.codename for p in Group.objects.get(name=ADMIN_GROUP).permissions.all()}
     assert guest == {"view_item", "view_room", "view_itemtype"}
-    assert admin == guest | {"add_item", "change_item", "delete_item", "manage_guests"}
+    assert admin == guest | {
+        "add_item",
+        "change_item",
+        "delete_item",
+        "manage_guests",
+        "resolve_discrepancy",
+    }
 
 
 @pytest.mark.parametrize("url", ["/", "/guests/", "/guests/new/"])
