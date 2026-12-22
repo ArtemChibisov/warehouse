@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Склад{% endblock %}
+{% block content %}
+<article style="max-width:520px">
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Сохранить</button>
+    <a href="{% url 'accounts:guest_list' %}">Отмена</a>
+  </form>
+</article>
+{% endblock %}

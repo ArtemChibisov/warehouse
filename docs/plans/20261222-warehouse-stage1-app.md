@@ -129,16 +129,21 @@
 - Create: `templates/base.html`, `templates/registration/login.html`, `templates/accounts/user_list.html`,
   `templates/accounts/user_form.html`
 - Modify: `config/settings.py`, `config/urls.py`
-- Create: `accounts/tests/test_roles.py`, `accounts/tests/test_user_management.py`
+- Create: `accounts/tests/test_roles.py`, `accounts/tests/test_user_management.py`, `conftest.py` (user fixtures)
+- Create: `accounts/roles.py`, `accounts/context_processors.py`, `templates/home.html` (placeholder until Task 5)
 
-- [ ] data migration: groups `guest` (view items) and `warehouse_admin` (add/change/delete items, manage guests)
-- [ ] login/logout with Django auth views; `LoginRequiredMiddleware` on every page
-- [ ] `is_warehouse_admin(user)` helper for views and templates
-- [ ] guest management pages for admins (D-16): list guests, create guest (username + password), reset password,
+- [x] data migration: groups `guest` (view items) and `warehouse_admin` (add/change/delete items, manage guests)
+- [x] login/logout with Django auth views; `LoginRequiredMiddleware` on every page
+- [x] `is_warehouse_admin(user)` helper for views and templates
+- [x] guest management pages for admins (D-16): list guests, create guest (username + password), reset password,
       deactivate/activate; admins cannot create admins or touch superusers
-- [ ] write tests: anonymous redirected to login; guest gets 403 on edit and user pages; admin creates, resets,
+- [x] write tests: anonymous redirected to login; guest gets 403 on edit and user pages; admin creates, resets,
       deactivates a guest; deactivated guest cannot log in; admin cannot edit another admin
-- [ ] run tests - must pass before next task
+- [x] run tests - must pass before next task
+- ➕ "manage guests" is a custom permission `auth.manage_guests`, granted to `warehouse_admin`
+- ➕ only `/login/` and `/logout/` from Django auth are exposed (no e-mail password reset)
+- ➕ permission is checked before the user lookup: a guest gets 403, not 404, so ids cannot be probed
+- ➕ minimal styling: Pico CSS from a CDN
 
 ### Task 5: Search, item card, admin CRUD and Drive photos
 

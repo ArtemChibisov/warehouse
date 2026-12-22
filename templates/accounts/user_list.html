@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Гости — Склад{% endblock %}
+{% block content %}
+<h1>Гости</h1>
+<p><a href="{% url 'accounts:guest_create' %}" role="button">Добавить гостя</a></p>
+<table>
+  <thead><tr><th>Логин</th><th>Статус</th><th>Последний вход</th><th></th></tr></thead>
+  <tbody>
+  {% for guest in guests %}
+    <tr>
+      <td>{{ guest.username }}</td>
+      <td>{% if guest.is_active %}активен{% else %}отключён{% endif %}</td>
+      <td>{{ guest.last_login|default:"—" }}</td>
+      <td>
+        <a href="{% url 'accounts:guest_password' guest.pk %}">Сменить пароль</a>
+        <form method="post" action="{% url 'accounts:guest_toggle' guest.pk %}" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="secondary outline">
+            {% if guest.is_active %}Отключить{% else %}Включить{% endif %}
+          </button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">Гостей пока нет.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
