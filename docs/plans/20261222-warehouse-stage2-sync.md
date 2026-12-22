@@ -151,10 +151,11 @@ Header row, checked on every read:
 - Create: `sync/management/commands/sheet_fill.py`
 - Create: `sync/tests/test_fill.py`
 
-- [ ] `sheet_fill`: ensure header, write all items in one `replace_all` call, clear `sheet_dirty`;
+- [x] `sheet_fill`: ensure header, write all items in one `replace_all` call, clear `sheet_dirty`;
       refuses to run when the tab already has data rows unless `--force`
-- [ ] write tests: empty tab filled, non-empty tab refused, `--force` replaces
-- [ ] run tests - must pass before next task
+- [x] write tests: empty tab filled, non-empty tab refused, `--force` replaces
+- [x] run tests - must pass before next task
+- ➕ an unexpected header is refused too (wrong `SHEET_TAB` would otherwise be wiped); `--force` overrides
 
 ### Task 5: Reconcile engine
 

@@ -32,7 +32,7 @@ def _items():
     return Item.objects.select_related("item_type", "room")
 
 
-def _record_pushed(item: Item) -> None:
+def record_pushed(item: Item) -> None:
     # Only if no newer change arrived while we were writing; that change has its own push queued.
     Item.objects.filter(pk=item.pk, sheet_version=item.sheet_version).update(
         sheet_pushed_version=item.sheet_version
@@ -47,7 +47,7 @@ def push_item(item_id: int) -> str:
         client.delete(item_id)
         return "deleted"
     client.upsert(item_to_row(item))
-    _record_pushed(item)
+    record_pushed(item)
     return "pushed"
 
 
@@ -64,5 +64,5 @@ def push_dirty_items() -> int:
     if items:
         get_sheet_client().upsert_many([item_to_row(item) for item in items])
         for item in items:
-            _record_pushed(item)
+            record_pushed(item)
     return len(items)
