@@ -208,6 +208,8 @@ Header row, checked on every read:
 - [x] run tests - must pass before next task
 - ➕ the schedule is empty while `SHEET_SYNC_ENABLED` is off, so an unconfigured install does not log a failed
   run every night
+- ➕ one Celery worker serves both queues (`-Q celery,sheet -c 1`) instead of a separate `worker-sheet`: the
+  default queue has no real tasks and the VPS had ~550 MB free with both (F-18)
 
 ### Task 8: Verify acceptance criteria
 - [ ] R-5: an edit in the app appears in the test sheet; a hand edit in the sheet appears as a discrepancy and can be

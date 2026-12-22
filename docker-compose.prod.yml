@@ -44,16 +44,12 @@ services:
       - static:/app/staticfiles
     mem_limit: 320m
 
+  # One process for every queue: sheet writes stay strictly sequential (D-17) and the shared
+  # VPS keeps ~100 MB a second worker would take (F-18).
   worker:
     <<: *app
-    command: celery -A config worker -l info --concurrency 1
+    command: celery -A config worker -l info -Q celery,sheet --concurrency 1
     mem_limit: 256m
-
-  # Sheet writes: one queue, one process (D-17).
-  worker-sheet:
-    <<: *app
-    command: celery -A config worker -l info -Q sheet --concurrency 1 -n sheet@%h
-    mem_limit: 200m
 
   # Daily reconcile; the schedule state is disposable, a missed run just waits for the next day.
   beat:
