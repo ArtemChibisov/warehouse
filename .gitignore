@@ -1,0 +1,20 @@
+# secrets and customer data
+.env
+secrets/
+*service-account*.json
+*.xlsx
+!**/tests/fixtures/*.xlsx
+import-reports/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+
+# editors
+.idea/
+.vscode/

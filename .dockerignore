@@ -1,0 +1,11 @@
+.env
+.git
+.venv
+secrets/
+*.xlsx
+import-reports/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/

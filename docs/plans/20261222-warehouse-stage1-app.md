@@ -14,7 +14,7 @@
   `Этаж 1 NB`, `Этаж 2 NB`, `Этаж 3 NB` (F-1 … F-8). For this stage it is read from an xlsx export file kept
   outside the repo.
 - Data quirks: room given by header rows (F-3), dirty codes (F-6), `Количество` is a sequence number (F-7).
-- Dependencies: Python 3.13, Django 5.2 LTS, PostgreSQL 17, Redis + Celery (wired now, used in stage 2),
+- Dependencies: Python 3.13 (uv), Django 5.2 LTS, PostgreSQL 17, Redis + Celery (wired now, used in stage 2),
   openpyxl (import), django-environ, pytest-django, ruff, docker compose.
 
 ## Development Approach
@@ -77,18 +77,21 @@
 ### Task 1: Project skeleton and local infrastructure
 
 **Files:**
-- Create: `pyproject.toml`, `manage.py`, `config/__init__.py`, `config/settings.py`, `config/urls.py`,
-  `config/wsgi.py`, `config/celery.py`
-- Create: `docker-compose.yml`, `Dockerfile`, `.env.example`, `.gitignore`, `.gitattributes`, `README.md`
-- Create: `conftest.py`, `tests/test_smoke.py`
+- Create: `pyproject.toml`, `uv.lock`, `manage.py`, `config/__init__.py`, `config/settings.py`,
+  `config/settings_test.py`, `config/urls.py`, `config/wsgi.py`, `config/celery.py`
+- Create: `docker-compose.yml`, `Dockerfile`, `.dockerignore`, `.env.example`, `.gitignore`, `.gitattributes`,
+  `README.md`
+- Create: `tests/test_smoke.py`
 
-- [ ] Django 5.2 project `config`; dependencies in `pyproject.toml` (django, psycopg[binary], django-environ,
-      celery[redis], openpyxl, pytest-django, ruff)
-- [ ] `docker-compose.yml`: `db` (postgres:17, host port 55432), `redis`, `web`, `worker`
-- [ ] settings from env; `ru` locale; `LOGIN_URL`; Celery app with eager mode in test settings
-- [ ] `.gitattributes` with `* text=auto eol=lf`; `.gitignore` covers `.env`, `*.xlsx`, `*.json` keys
-- [ ] write smoke tests: settings load, DB reachable, an eager Celery task runs
-- [ ] run tests - must pass before next task
+- [x] Django 5.2 project `config`; dependencies managed by uv in `pyproject.toml` (django, psycopg[binary],
+      django-environ, celery[redis], openpyxl; dev group: pytest, pytest-django, ruff), `uv.lock` committed
+- [x] `docker-compose.yml`: `db` (postgres:17, host port 55432), `redis` (host port 56379), `web`, `worker`;
+      the image installs dependencies with `uv sync --frozen` into `/opt/venv`
+- [x] settings from env; `ru` locale; `LOGIN_URL`; Celery app; `config/settings_test.py` runs tasks eagerly
+- [x] `.gitattributes` with `* text=auto eol=lf`; `.gitignore` and `.dockerignore` keep `.env`, keys and xlsx out
+- [x] write smoke tests: settings load, DB reachable, an eager Celery task runs
+- [x] run tests - must pass before next task
+- ➕ checked by hand: `/admin/login/` answers 200; the worker runs `config.celery.ping` from the broker
 
 ### Task 2: Inventory models
 
