@@ -223,14 +223,19 @@
   steps as separate SSH commands (the first import run left the xlsx behind; removed by hand)
 
 ### Task 9: Verify acceptance criteria
-- [ ] R-1, R-2: login required; guest searches only; admin CRUD and guest management
-- [ ] R-3: a Drive photo shows on the item card
-- [ ] R-8 (partial, before types): searching `CH-YLW` finds chairs on all floors
-- [ ] import of the real export runs on the server; the report is reviewed
-- [ ] a push to `main` deploys automatically
-- [ ] full test suite: `docker compose run --rm web pytest`; `ruff check .`; `ruff format --check .`
-- [ ] revmux review of the whole stage (personal project: run from `~/.claude-personal`, codex allowed); fix
+- [x] R-1, R-2: login required; guest searches only; admin CRUD and guest management
+- [ ] ⚠️ R-3: a Drive photo shows on the item card (waits for a real Drive link, see Task 5)
+- [x] R-8 (partial, before types): searching `CH-YLW` finds chairs on all floors
+- [x] import of the real export runs on the server; the report is reviewed
+- [x] a push to `main` deploys automatically
+- [x] full test suite: `docker compose run --rm web pytest`; `ruff check .`; `ruff format --check .`
+- [x] revmux review of the whole stage (personal project: run from `~/.claude-personal`, codex allowed); fix
       agreed findings and re-run until clean
+- ➕ revmux round 1 (comprehensive, 4/4 sources): 14 findings (3 major, 11 minor), all fixed in `d5d36a4`:
+  compose `--env-file` for `WAREHOUSE_PORT`, HTMX history restore, re-import overwriting known values with
+  None, code normalisation moved to model `clean()` (Django admin), fixed-point `normalize_code`, empty codes
+  on import, invalid filter dropping the query, `.env.*` in `.dockerignore`, tests and runbook
+- ➕ revmux round 2 (final, 2/2 sources): no findings
 
 ### Task 10: [Final] Update documentation
 - [ ] README: local start, env vars, `import_2026`, roles
