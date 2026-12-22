@@ -29,7 +29,10 @@ Addresses, ports and keys are not kept in this repository.
 4. GitHub: secrets `DEPLOY_HOST`, `DEPLOY_PORT` (SSH), `DEPLOY_USER=warehouse`,
    `DEPLOY_PATH=/home/warehouse/warehouse`, `DEPLOY_HEALTHCHECK_URL=http://127.0.0.1:<WAREHOUSE_PORT>/login/`,
    `DEPLOY_SSH_KEY`; variable `DEPLOY_ENABLED=true`.
-5. After the first deploy, as `warehouse` in `~/warehouse`:
+5. Google sync (stage 2): put the service-account key at `~/warehouse/secrets/service-account.json`
+   (mode 600; the directory is mounted read-only into the containers) and add the variables from
+   `docs/google-setup.md` to `.env.production`.
+6. After the first deploy, as `warehouse` in `~/warehouse`:
    `docker compose --env-file .env.production -f docker-compose.prod.yml exec web python manage.py createsuperuser`.
 
 Every manual `docker compose` call needs `--env-file .env.production`: `${WAREHOUSE_PORT}` in the compose

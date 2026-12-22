@@ -6,6 +6,9 @@ x-app: &app
   build: .
   restart: unless-stopped
   env_file: .env.production
+  volumes:
+    # The Google service-account key; secrets/ is git- and docker-ignored, so it is mounted.
+    - ./secrets:/app/secrets:ro
   depends_on:
     db:
       condition: service_healthy
@@ -42,6 +45,7 @@ services:
       - "8000"
     volumes:
       - static:/app/staticfiles
+      - ./secrets:/app/secrets:ro
     mem_limit: 320m
 
   # One process for every queue: sheet writes stay strictly sequential (D-17) and the shared

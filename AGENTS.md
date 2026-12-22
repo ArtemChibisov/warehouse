@@ -33,6 +33,13 @@
 - `docker compose exec` inside an `ssh ... bash -s` heredoc reads the rest of the script as its stdin:
   run such steps as separate commands.
 
+## Sheet sync (stage 2)
+- Sheet writes only through `sync.tasks` (the `sheet` queue, one worker process, D-17); never call the
+  sheet client from a request. Item changes are queued after commit by `sync.signals`; use
+  `bulk_changes()` for mass writes and `no_push()` when a resolution queues its own task.
+- Tests never call Google: `SHEET_BACKEND = "fake"` runs the real client over `FakeWorksheet`, reset per test
+  by the autouse `fake_sheet` fixture. Use `django_capture_on_commit_callbacks(execute=True)` to run pushes.
+
 ## Review
 - revmux reads `.revmux/profile.md`; its archive `.revmux/tasks/` is local and git-ignored.
   Run a revmux review at the end of each stage before the next one starts.

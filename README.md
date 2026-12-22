@@ -17,6 +17,20 @@ Plans and research: `docs/plans/` (decisions D-n and facts F-n in `docs/plans/re
   trailing dots dropped, look-alike Cyrillic letters replaced by Latin unless the code is Cyrillic by
   design (`ОГ-12`).
 
+## Google Sheet sync
+
+The app owns one flat tab (`App: items`, one row per item, `id` in column A) in the customer's
+spreadsheet. Setup: [`docs/google-setup.md`](docs/google-setup.md).
+
+- **App → sheet, automatic.** Saving or deleting an item queues a Celery task after the transaction
+  commits; bulk changes (import, renaming a room or type) queue one batch push. All sheet writes run on
+  the `sheet` queue in a single worker process, so they never race. Network and API errors are retried.
+- **Sheet → app, never automatic.** A daily reconcile (Celery beat, `RECONCILE_AT`) and the
+  "Сверить сейчас" button on `/sync/` compare the tab with the database. Each difference becomes a
+  discrepancy the admin resolves: take the sheet value, push the database value, or dismiss. Items changed
+  in the app but not pushed yet are shown as pending, not as discrepancies.
+- First fill: `python manage.py sheet_fill`. Nothing is queued while `SHEET_SYNC_ENABLED` is off.
+
 ## Local start
 
 ```bash
