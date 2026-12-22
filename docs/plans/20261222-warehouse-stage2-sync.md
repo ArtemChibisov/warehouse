@@ -105,14 +105,17 @@ Header row, checked on every read:
 
 **Files:**
 - Create: `sync/` app (`apps.py`), `sync/sheet.py`, `sync/fake_sheet.py`
-- Create: `sync/tests/test_sheet_rows.py`
+- Create: `sync/tests/test_sheet.py`
+- Modify: `config/settings.py`, `config/settings_test.py`, `conftest.py`, `pyproject.toml` (gspread)
 
-- [ ] `SheetRow` dataclass; `item_to_row(item)`; parsing a row back with normalisation
-- [ ] `SheetClient` protocol: `read_all()`, `upsert(row)`, `delete(item_id)`, `ensure_header()`, `replace_all(rows)`
-- [ ] `GspreadSheetClient` per the spike findings; header mismatch raises a clear error
-- [ ] `FakeSheet` in memory; `get_sheet_client()` returns it under test settings
-- [ ] write tests: row mapping both ways, header mismatch, `FakeSheet` upsert/delete/replace_all
-- [ ] run tests - must pass before next task
+- [x] `SheetRow` dataclass; `item_to_row(item)`; parsing a row back with normalisation
+- [x] client API: `read_all()`, `upsert(row)`, `delete(item_id)`, `ensure_header()`, `replace_all(rows)`
+- [x] `GspreadSheetClient`; header mismatch raises `SheetHeaderError` (still to confirm against a real sheet in Task 1)
+- [x] `FakeWorksheet`: in-memory stand-in for the gspread worksheet, so tests run the real client logic;
+      `get_sheet_client()` uses it when `SHEET_BACKEND = "fake"` (test settings)
+- [x] write tests: row mapping both ways, header mismatch, `FakeSheet` upsert/delete/replace_all
+- [x] run tests - must pass before next task
+- ➕ done before Task 1 while the owner sets up Google Cloud; Task 1 checks the client against a real sheet
 
 ### Task 3: Push item changes to the sheet
 

@@ -44,3 +44,11 @@ def admin_client_su(client, make_user):
     """Client logged in as a superuser, for Django admin pages."""
     client.force_login(make_user("root", is_superuser=True, is_staff=True))
     return client
+
+
+@pytest.fixture(autouse=True)
+def fake_sheet():
+    """A fresh in-memory app tab for every test (SHEET_BACKEND = "fake")."""
+    from sync.fake_sheet import reset_shared_worksheet
+
+    return reset_shared_worksheet()

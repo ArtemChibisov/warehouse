@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "accounts",
     "inventory",
+    "sync",
 ]
 
 MIDDLEWARE = [
@@ -83,6 +84,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "login"
+
+# Google Sheet sync (stage 2). The key file lives outside the repository.
+GOOGLE_SHEET_ID = env.str("GOOGLE_SHEET_ID", default="")
+GOOGLE_SERVICE_ACCOUNT_FILE = env.str("GOOGLE_SERVICE_ACCOUNT_FILE", default="")
+SHEET_TAB = env.str("SHEET_TAB", default="App: items")
+SHEET_BACKEND = env.str("SHEET_BACKEND", default="gspread")  # "fake" in tests
 
 CELERY_BROKER_URL = env("REDIS_URL")
 CELERY_RESULT_BACKEND = env("REDIS_URL")
